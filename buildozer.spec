@@ -16,31 +16,33 @@ icon.filename = %(source.dir)s/images/icon.png
 presplash.filename = %(source.dir)s/images/presplash.png
 presplash.color = #5C4037
 
-# Versions PINNED (the old teacher spec left kivy/kivymd unpinned = launch crashes).
-requirements = python3,kivy==2.2.1,kivymd==1.1.1,pillow,sdl2_ttf==2.0.15,pyjnius,android,plyer,requests,urllib3,idna,charset-normalizer,certifi,openssl,sqlite3,pygments,docutils
+# Pin python-for-android to the release that built the teacher app (Python 3.11).
+# WITHOUT this, Buildozer pulls the newest p4a (Python 3.14) and kivy 2.2.1 / Pillow fail to build.
+p4a.branch = v2024.01.21
+
+# Same proven set as the teacher build. kivymd MUST be 1.2.0: main.py imports MDSnackbar, which 1.1.1 does not have.
+# hostpython3 + sqlite3 + openssl are required recipes. sdl2_ttf pin and the extra "android" entry removed.
+requirements = python3,hostpython3,sqlite3,openssl,kivy==2.2.1,kivymd==1.2.0,pillow,pyjnius,plyer,requests,urllib3,idna,charset-normalizer,certifi,pygments,docutils
 
 orientation = portrait
 fullscreen = 0
 android.permissions = INTERNET,RECORD_AUDIO
-android.api = 34
+# API 33 = the level the pinned python-for-android release supports (API 34 needs a newer Gradle toolchain).
+android.api = 33
 android.minapi = 24
-# Pin stable build-tools: without this the SDK may pick a release candidate (e.g. 38.0.0rc1) that cannot be installed.
-android.build_tools_version = 34.0.0
 android.ndk = 25b
 android.ndk_api = 24
 android.archs = arm64-v8a, armeabi-v7a
 android.accept_sdk_license = True
-# SDK + build-tools 34.0.0 are installed by the workflow step, so Buildozer must not try to "update" to a release candidate.
-android.skip_update = True
 android.allow_backup = False
 android.private_storage = True
-android.enable_androidx = True
-
-# AdMob (docs/ADS_ADMOB.md) - replace the TEST app id with yours before going live
-android.gradle_dependencies = com.google.android.gms:play-services-ads:23.6.0
-android.meta_data = com.google.android.gms.ads.APPLICATION_ID=ca-app-pub-3940256099942544~3347511713
-
 android.release_artifact = apk
+
+# AdMob is OFF in main.py (ADS enabled = False), so its Gradle library is not packed.
+# To turn ads on later (docs/ADS_ADMOB.md) add back:
+#   android.enable_androidx = True
+#   android.gradle_dependencies = com.google.android.gms:play-services-ads:22.6.0
+#   android.meta_data = com.google.android.gms.ads.APPLICATION_ID=YOUR_ADMOB_APP_ID
 
 [buildozer]
 log_level = 2
