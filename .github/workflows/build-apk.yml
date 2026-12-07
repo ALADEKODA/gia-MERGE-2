@@ -4,7 +4,6 @@ on:
   push:
     branches: [main]
     tags: ["v*"]
-  pull_request:
   workflow_dispatch:
     inputs:
       release:
@@ -20,8 +19,7 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 90
     env:
-      # Repository VARIABLE (Settings > Secrets and variables > Actions > Variables).
-      # Must be https://... - the app refuses plain http.
+      # Repository VARIABLE (Settings > Secrets and variables > Actions > Variables). Must be https://...
       CLOUD_URL: ${{ vars.CLOUD_URL }}
       KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
 
@@ -30,7 +28,7 @@ jobs:
 
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.10"
 
       - uses: actions/setup-java@v4
         with:
@@ -45,12 +43,10 @@ jobs:
             zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 \
             libffi-dev libssl-dev build-essential ccache
 
-      - name: Install buildozer
+      - name: Install buildozer (the exact versions that built the teacher app)
         run: |
-          python -m pip install --upgrade pip
-          # kivy 2.2.1 does not compile with Cython 3 - keep this pin
-          # Buildozer from GitHub master: released versions can pick a build-tools release candidate (38.0.0rc1) that cannot be installed
-          pip install "git+https://github.com/kivy/buildozer.git" "cython==0.29.36" virtualenv
+          python -m pip install --upgrade pip wheel setuptools
+          pip install "cython==0.29.36" buildozer==1.5.0
 
       - name: Cache Android SDK/NDK and build
         uses: actions/cache@v4
@@ -58,25 +54,7 @@ jobs:
           path: |
             ~/.buildozer
             .buildozer
-          key: buildozer-v2-${{ runner.os }}-${{ hashFiles('buildozer.spec') }}
-
-      - name: Pre-install Android SDK with PINNED build-tools
-        run: |
-          SDK="$HOME/.buildozer/android/platform/android-sdk"
-          rm -rf "$SDK/build-tools"
-          mkdir -p "$SDK/cmdline-tools"
-          curl -sSL -o /tmp/cmdtools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
-          unzip -q -o /tmp/cmdtools.zip -d /tmp/cmdtools
-          rm -rf "$SDK/cmdline-tools/latest"
-          mv /tmp/cmdtools/cmdline-tools "$SDK/cmdline-tools/latest"
-          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" --licenses > /dev/null || true
-          "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
-          # Buildozer insists on the OLD path tools/bin/sdkmanager - point it at the new one
-          mkdir -p "$SDK/tools/bin"
-          printf '#!/bin/sh\nexec "%s/cmdline-tools/latest/bin/sdkmanager" "$@"\n' "$SDK" > "$SDK/tools/bin/sdkmanager"
-          chmod +x "$SDK/tools/bin/sdkmanager"
-          "$SDK/tools/bin/sdkmanager" --sdk_root="$SDK" --version
-          ls "$SDK/build-tools"
+          key: buildozer-v3-${{ runner.os }}-${{ hashFiles(buildozer.spec) }}
 
       - name: Point the app at your school server
         run: |
