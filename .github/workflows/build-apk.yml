@@ -71,6 +71,11 @@ jobs:
           mv /tmp/cmdtools/cmdline-tools "$SDK/cmdline-tools/latest"
           yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" --licenses > /dev/null || true
           "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          # Buildozer insists on the OLD path tools/bin/sdkmanager - point it at the new one
+          mkdir -p "$SDK/tools/bin"
+          printf '#!/bin/sh\nexec "%s/cmdline-tools/latest/bin/sdkmanager" "$@"\n' "$SDK" > "$SDK/tools/bin/sdkmanager"
+          chmod +x "$SDK/tools/bin/sdkmanager"
+          "$SDK/tools/bin/sdkmanager" --sdk_root="$SDK" --version
           ls "$SDK/build-tools"
 
       - name: Point the app at your school server
