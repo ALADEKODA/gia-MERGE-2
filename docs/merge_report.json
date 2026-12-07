@@ -1,0 +1,286 @@
+{
+  "base": "teacher",
+  "added": {
+    "portal_notifications": 0,
+    "portal_paystack_payments": 0,
+    "messages": 2
+  },
+  "review_student_only": {
+    "students": {
+      "count": 7,
+      "sample": [
+        [
+          "500ba927"
+        ],
+        [
+          "66a8cb23"
+        ],
+        [
+          "823af53f"
+        ],
+        [
+          "LSTO00"
+        ],
+        [
+          "a446eb98"
+        ],
+        [
+          "ce96e136"
+        ],
+        [
+          "de09b7ce"
+        ]
+      ]
+    },
+    "student_scores": {
+      "count": 6,
+      "sample": [
+        [
+          "LSTO00",
+          "CALLIGRAPHY",
+          "TERM 1",
+          "2026-2027"
+        ],
+        [
+          "BTB1",
+          "ABACCUS",
+          "TERM 1",
+          "2026-2027"
+        ],
+        [
+          "DUB1",
+          "ABACCUS",
+          "TERM 1",
+          "2026-2027"
+        ],
+        [
+          "ETAB1",
+          "ABACCUS",
+          "TERM 1",
+          "2026-2027"
+        ],
+        [
+          "IASB1",
+          "ABACCUS",
+          "TERM 1",
+          "2026-2027"
+        ],
+        [
+          "NNAB1",
+          "ABACCUS",
+          "TERM 1",
+          "2026-2027"
+        ]
+      ]
+    },
+    "fees": {
+      "count": 21,
+      "sample": [
+        [
+          "a446eb98",
+          "2026/2027",
+          "TERM 1"
+        ],
+        [
+          "a446eb98",
+          "2026/2027",
+          "TERM 2"
+        ],
+        [
+          "a446eb98",
+          "2026/2027",
+          "TERM 3"
+        ],
+        [
+          "ce96e136",
+          "2026/2027",
+          "TERM 1"
+        ],
+        [
+          "ce96e136",
+          "2026/2027",
+          "TERM 2"
+        ],
+        [
+          "ce96e136",
+          "2026/2027",
+          "TERM 3"
+        ],
+        [
+          "823af53f",
+          "2026/2027",
+          "TERM 1"
+        ],
+        [
+          "823af53f",
+          "2026/2027",
+          "TERM 2"
+        ],
+        [
+          "823af53f",
+          "2026/2027",
+          "TERM 3"
+        ],
+        [
+          "66a8cb23",
+          "2026/2027",
+          "TERM 1"
+        ],
+        [
+          "66a8cb23",
+          "2026/2027",
+          "TERM 2"
+        ],
+        [
+          "66a8cb23",
+          "2026/2027",
+          "TERM 3"
+        ],
+        [
+          "500ba927",
+          "2026/2027",
+          "TERM 1"
+        ],
+        [
+          "500ba927",
+          "2026/2027",
+          "TERM 2"
+        ],
+        [
+          "500ba927",
+          "2026/2027",
+          "TERM 3"
+        ],
+        [
+          "de09b7ce",
+          "2026/2027",
+          "TERM 1"
+        ],
+        [
+          "de09b7ce",
+          "2026/2027",
+          "TERM 2"
+        ],
+        [
+          "de09b7ce",
+          "2026/2027",
+          "TERM 3"
+        ],
+        [
+          "LSTO00",
+          "2026/2027",
+          "TERM 1"
+        ],
+        [
+          "LSTO00",
+          "2026/2027",
+          "TERM 2"
+        ],
+        [
+          "LSTO00",
+          "2026/2027",
+          "TERM 3"
+        ]
+      ]
+    },
+    "payment_history": {
+      "count": 5,
+      "sample": [
+        [
+          "71189122",
+          2000.0,
+          "BBF payment of 2000.0 from 2000.0 to 0.0 By admin",
+          "2026-10-14 05:11:44"
+        ],
+        [
+          "8df4ac10",
+          67500.0,
+          "discount of 67500.0 for 8df4ac10",
+          "2026-10-14 05:15:43"
+        ],
+        [
+          "66a8cb23",
+          46000.0,
+          "BBF payment of 46000.0 from 46000.0 to 0.0 By admin",
+          "2026-10-19 00:27:23"
+        ],
+        [
+          "28e94922",
+          10000.0,
+          "Overwrote payment slot P1 of 10000.0 By admin",
+          "2026-10-19 00:28:42"
+        ],
+        [
+          "4e83f8fb",
+          17000.0,
+          "BBF payment of 17000.0 from 17000.0 to 0.0 By admin",
+          "2026-10-25 03:56:12"
+        ]
+      ]
+    },
+    "session_enrollments": {
+      "count": 6,
+      "sample": [
+        [
+          "BTB1",
+          "2026-2027"
+        ],
+        [
+          "DUB1",
+          "2026-2027"
+        ],
+        [
+          "ETAB1",
+          "2026-2027"
+        ],
+        [
+          "IASB1",
+          "2026-2027"
+        ],
+        [
+          "LSTO00",
+          "2026-2027"
+        ],
+        [
+          "NNAB1",
+          "2026-2027"
+        ]
+      ]
+    }
+  },
+  "integrity": "ok",
+  "rows": {
+    "students": 208,
+    "sync_audit_ledger": 1312,
+    "attendance": 240,
+    "student_scores": 8330,
+    "pictures": 1,
+    "staff": 15,
+    "class_subjects": 0,
+    "subjects": 44,
+    "classes": 0,
+    "sessions": 1,
+    "budget": 0,
+    "petty_cashbook": 0,
+    "payment_history": 6103,
+    "inventory_records": 0,
+    "school_settings": 0,
+    "inventory_audit_log": 0,
+    "term_pta_summaries": 1,
+    "inventory_stock_config": 4,
+    "staff_auth_ledger": 1,
+    "teacher_assignments": 4,
+    "current_app_state": 1,
+    "fees": 645,
+    "session_enrollments": 455,
+    "student_fees": 0,
+    "schema_migrations": 1,
+    "tuition_books_fees": 15,
+    "scholarship_students": 4,
+    "student_term_bills": 639,
+    "messages": 2,
+    "announcements": 3,
+    "portal_notifications": 0,
+    "portal_paystack_payments": 0
+  }
+}

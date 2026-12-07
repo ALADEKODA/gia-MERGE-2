@@ -1,0 +1,5286 @@
+# GIA screen designs - Kivy language (KV) for ALL three interfaces, in one file.
+# (The .yaml name is only a label: Kivy reads it as KV, so a YAML checker in your IDE will complain - ignore it.)
+# main.py splits this file at the  #@@SECTION  lines and loads each part when that person logs in.
+
+#@@SECTION login
+# Unified login: one screen for students, teachers and administrators.
+# What the person sees AFTER logging in depends on who they are (decided by the server).
+
+<GiaLoginRoot>:
+    GiaLoginScreen:
+        name: "login"
+    GiaLoadingScreen:
+        name: "loading"
+
+<GiaLoginScreen>:
+    MDBoxLayout:
+        orientation: "vertical"
+        md_bg_color: .36, .25, .22, 1
+        padding: dp(24)
+        spacing: dp(12)
+
+        Widget:
+            size_hint_y: .08
+
+        FitImage:
+            source: "images/placeholder.JPG"
+            size_hint: None, None
+            size: dp(96), dp(96)
+            radius: [dp(48)]
+            pos_hint: {"center_x": .5}
+
+        MDLabel:
+            text: app.school_title
+            halign: "center"
+            bold: True
+            font_style: "H6"
+            theme_text_color: "Custom"
+            text_color: 1, 1, 1, 1
+            size_hint_y: None
+            height: self.texture_size[1] + dp(8)
+
+        MDLabel:
+            text: "Students, teachers and administrators sign in here"
+            halign: "center"
+            font_style: "Caption"
+            theme_text_color: "Custom"
+            text_color: 1, 1, 1, .75
+            size_hint_y: None
+            height: self.texture_size[1] + dp(6)
+
+        MDCard:
+            orientation: "vertical"
+            padding: dp(18)
+            spacing: dp(10)
+            radius: [dp(18)]
+            size_hint_y: None
+            height: self.minimum_height
+            md_bg_color: 1, 1, 1, 1
+
+            MDTextField:
+                id: ident
+                hint_text: "Student ID, staff e-mail or admin username"
+                mode: "rectangle"
+                write_tab: False
+                on_text_validate: pw.focus = True
+
+            MDTextField:
+                id: pw
+                hint_text: "Password"
+                password: True
+                mode: "rectangle"
+                write_tab: False
+                on_text_validate: root.submit()
+
+            MDLabel:
+                id: msg
+                text: ""
+                text_size: self.width, None
+                halign: "center"
+                theme_text_color: "Custom"
+                text_color: .70, .22, .18, 1
+                font_style: "Caption"
+                size_hint_y: None
+                height: self.texture_size[1] + dp(4)
+
+            MDFillRoundFlatButton:
+                id: go
+                text: "LOG IN"
+                size_hint_x: 1
+                md_bg_color: .36, .25, .22, 1
+                on_release: root.submit()
+
+        MDLabel:
+            text: app.connection_hint
+            halign: "center"
+            font_style: "Caption"
+            theme_text_color: "Custom"
+            text_color: 1, 1, 1, .7
+            size_hint_y: None
+            height: self.texture_size[1] + dp(6)
+
+        Widget:
+
+<GiaLoadingScreen>:
+    MDBoxLayout:
+        orientation: "vertical"
+        md_bg_color: .36, .25, .22, 1
+        padding: dp(32)
+        spacing: dp(18)
+
+        Widget:
+
+        MDSpinner:
+            size_hint: None, None
+            size: dp(46), dp(46)
+            pos_hint: {"center_x": .5}
+            color: 1, 1, 1, 1
+
+        MDLabel:
+            text: root.status_text
+            halign: "center"
+            theme_text_color: "Custom"
+            text_color: 1, 1, 1, 1
+            size_hint_y: None
+            height: self.texture_size[1] + dp(8)
+
+        Widget:
+
+#@@SECTION teacher
+# ==============================================================================
+# GIA SCHOOL MANAGER  -  design.kv  (redesign)
+#
+# Design system in one place:
+#   * Colour tokens  (c_*)       -> change a value here, the whole app follows
+#   * Global styles             -> Spinner, text fields, checkboxes, scrollbars
+#   * Shared components        -> AppBar, Surface, Avatar, IconAvatar, IconBadge,
+#                                  TonalButton, CircularProgress
+#   * Screens and list rows    -> every id / property / callback from the
+#                                  original file is kept, so main.py is unchanged
+#
+# Rules followed everywhere:
+#   * flat white cards with a hairline border (no shadows -> smoother scrolling)
+#   * one radius family: 14dp cards, 10dp inputs, 12dp small tiles
+#   * three text levels: ink (primary), muted (secondary), white on brown bars
+#   * semantic colour only for money / status:  green = ok, amber = warn, red = bad
+# ==============================================================================
+
+#:import Factory kivy.factory.Factory
+#:import F kivy.factory.Factory
+#:import md_icons kivymd.icon_definitions.md_icons
+#:import MagicBehavior kivymd.uix.behaviors.MagicBehavior
+#:import HoverBehavior kivymd.uix.behaviors.HoverBehavior
+#:import ThemableBehavior kivymd.theming.ThemableBehavior
+#:import get_color_from_hex kivy.utils.get_color_from_hex
+#:import ScrollEffect kivy.effects.scroll.ScrollEffect
+
+# ------------------------------------------------------------------------------
+# Image assets (unchanged)
+# ------------------------------------------------------------------------------
+#:set bg 'images/OIP.jpg'
+#:set bg2 'images/PicsArt_04-06-07.52.15.jpg'
+#:set bg3 'images/note-thanun-CYlPykF-qAM-unsplash.jpg'
+#:set go_live_img 'images/online-learning-concept-illustration_114360-4755.webp'
+#:set create_lesson 'images/webinar-concept-illustration_114360-4884.webp'
+
+# School metadata (unchanged)
+#:set sch_nm 'GESEMVILLE INTERNATIONAL ACADEMY'
+#:set sch_email 'E-MAIL: www.gesemvilleacademy@gmail.com'
+#:set sch_address '#3 EKEREKANA TOWN'
+#:set sch_ceo ''
+#:set sch_hm ''
+
+# Legacy tokens (kept so nothing that still references them breaks)
+#:set bg_color .53, .31, .16, .4
+#:set prim_color .28, .20, .14, 1
+#:set app_def_col .34, .11, .72, .8
+
+# ------------------------------------------------------------------------------
+# Colour tokens
+# ------------------------------------------------------------------------------
+# primary        #5D4037  deep brown   (matches theme_cls Brown, hue 700)
+#:set c_primary (0.365, 0.251, 0.216, 1)
+# primary dark   #4E342E
+#:set c_primary_dark (0.306, 0.204, 0.180, 1)
+# primary tint   #F3EEEC
+#:set c_primary_tint (0.953, 0.933, 0.925, 1)
+# accent bronze  #B7791F
+#:set c_accent (0.718, 0.475, 0.122, 1)
+# app background #F5F5F7
+#:set c_bg (0.961, 0.961, 0.969, 1)
+#:set c_surface (1, 1, 1, 1)
+# hairline       #E7E4E2
+#:set c_line (0.906, 0.894, 0.886, 1)
+# input outline  #CFC9C6
+#:set c_line_strong (0.812, 0.788, 0.776, 1)
+# ink            #211D1B
+#:set c_ink (0.129, 0.114, 0.106, 1)
+# muted          #766F6B
+#:set c_muted (0.463, 0.435, 0.420, 1)
+# ok / warn / bad (+ soft backgrounds)
+#:set c_ok (0.180, 0.490, 0.357, 1)
+#:set c_ok_bg (0.906, 0.953, 0.925, 1)
+#:set c_warn (0.663, 0.408, 0.059, 1)
+#:set c_warn_bg (0.984, 0.941, 0.863, 1)
+#:set c_bad (0.702, 0.224, 0.184, 1)
+#:set c_bad_bg (0.984, 0.918, 0.906, 1)
+# on-brown text and glass fills
+#:set c_white (1, 1, 1, 1)
+#:set c_white_soft (1, 1, 1, 0.74)
+#:set c_glass (1, 1, 1, 0.16)
+# scrollbar
+#:set c_bar (0.365, 0.251, 0.216, 0.45)
+
+
+# ==============================================================================
+# GLOBAL STYLES  (apply to every widget of that type, including Python-built ones)
+# ==============================================================================
+
+# Slim scrollbars that fade out when idle. The default damped (bounce) scroll
+# effect is used everywhere now - the old hard-stop ScrollEffect felt stiff.
+<RecycleView>:
+    bar_width: dp(3)
+    bar_color: c_bar
+    bar_inactive_color: 0, 0, 0, 0
+
+<MDScrollView>:
+    bar_width: dp(3)
+    bar_color: c_bar
+    bar_inactive_color: 0, 0, 0, 0
+
+<MDTextField>:
+    line_color_focus: c_primary
+    line_color_normal: c_line_strong
+
+<MDCheckbox>:
+    selected_color: c_primary
+    unselected_color: c_muted
+
+# Dropdowns: a clean outlined field with a chevron instead of a solid slab.
+<Spinner>:
+    background_normal: ""
+    background_down: ""
+    background_color: 0, 0, 0, 0
+    color: c_ink
+    font_size: "13sp"
+    halign: "left"
+    valign: "middle"
+    text_size: self.width - dp(40), self.height
+    padding_x: dp(12)
+    shorten: True
+    shorten_from: "right"
+    canvas.before:
+        Color:
+            rgba: c_primary_tint if self.state == "down" else c_surface
+        RoundedRectangle:
+            pos: self.pos
+            size: self.size
+            radius: [dp(10)]
+        Color:
+            rgba: c_line_strong
+        Line:
+            rounded_rectangle: self.x, self.y, self.width, self.height, dp(10)
+            width: 1
+        Color:
+            rgba: c_muted
+        Line:
+            points: self.right - dp(24), self.center_y + dp(2), self.right - dp(18), self.center_y - dp(3), self.right - dp(12), self.center_y + dp(2)
+            width: 1.3
+            cap: "round"
+            joint: "round"
+
+<SpinnerOption>:
+    background_normal: ""
+    background_down: ""
+    background_color: c_surface if self.state == "normal" else c_primary_tint
+    color: c_ink
+    font_size: "14sp"
+    height: dp(44)
+    halign: "left"
+    valign: "middle"
+    padding_x: dp(14)
+    text_size: self.width - dp(28), self.height
+
+
+# ==============================================================================
+# SHARED COMPONENTS
+# ==============================================================================
+
+# Brown title bar. Anything placed inside an <AppBar:> block on a screen is
+# added to the right of the title (buttons, counters, ...).
+<AppBar@MDBoxLayout>:
+    title: ""
+    show_back: True
+    back_target: "main_tabs"
+    orientation: "horizontal"
+    size_hint_y: None
+    height: dp(56)
+    md_bg_color: c_primary
+    padding: [dp(4), 0, dp(12), 0]
+    spacing: dp(4)
+
+    MDBoxLayout:
+        size_hint_x: None
+        width: dp(48) if root.show_back else dp(12)
+        MDIconButton:
+            icon: "arrow-left"
+            theme_text_color: "Custom"
+            text_color: c_white
+            pos_hint: {"center_y": .5}
+            opacity: 1 if root.show_back else 0
+            disabled: not root.show_back
+            on_release: app.root.current = root.back_target
+
+    MDLabel:
+        text: root.title
+        theme_text_color: "Custom"
+        text_color: c_white
+        font_style: "H6"
+        font_size: "18sp"
+        bold: True
+
+# Flat white card with a hairline border.
+<Surface@MDCard>:
+    orientation: "vertical"
+    padding: dp(14)
+    spacing: dp(8)
+    radius: [dp(14)]
+    md_bg_color: c_surface
+    line_color: c_line
+    elevation: 0
+
+# Round initial badge (first letter of a name).
+<Avatar@MDFloatLayout>:
+    letter: ""
+    bg: c_primary_tint
+    fg: c_primary
+    size_hint: None, None
+    size: dp(40), dp(40)
+    pos_hint: {"center_y": .5}
+    canvas.before:
+        Color:
+            rgba: 1,1,1,1
+        Ellipse:
+            pos: self.pos
+            size: self.size
+    MDLabel:
+        text: root.letter
+        halign: "center"
+        theme_text_color: "Custom"
+        text_color: root.fg
+        bold: True
+        font_style: "Subtitle1"
+        pos_hint: {"center_x": .5, "center_y": .5}
+
+# Round icon badge.
+<IconAvatar@MDFloatLayout>:
+    icon: "account"
+    bg: c_primary_tint
+    fg: c_primary
+    size_hint: None, None
+    size: dp(44), dp(44)
+    pos_hint: {"center_y": .5}
+    canvas.before:
+        Color:
+            rgba: 1,1,1,1
+        Ellipse:
+            pos: self.pos
+            size: self.size
+    MDIcon:
+        icon: root.icon
+        theme_text_color: "Custom"
+        text_color: root.fg
+        font_size: "24sp"
+        pos_hint: {"center_x": .5, "center_y": .5}
+
+# Rounded-square icon badge (stat tiles).
+<IconBadge@MDFloatLayout>:
+    icon: "circle"
+    bg: c_primary_tint
+    fg: c_primary
+    size_hint: None, None
+    size: dp(44), dp(44)
+    pos_hint: {"center_y": .5}
+    canvas.before:
+        Color:
+            rgba:1,1,1,1
+        RoundedRectangle:
+            pos: self.pos
+            size: self.size
+            radius: [dp(12)]
+    MDIcon:
+        icon: root.icon
+        theme_text_color: "Custom"
+        text_color: root.fg
+        font_size: "24sp"
+        pos_hint: {"center_x": .5, "center_y": .5}
+
+# Soft tinted button used for pickers (date, time).
+<TonalButton@MDRaisedButton>:
+    md_bg_color: c_primary_tint
+    theme_text_color: "Custom"
+    text_color: c_primary
+    font_size: "12sp"
+    elevation: 0
+    pos_hint: {"center_y": .5}
+
+# Progress ring. Python drives value_num (0-100) and value_text.
+# The ring turns green / amber / red with the score.
+<CircularProgress@MDBoxLayout>:
+    orientation: "vertical"
+    spacing: dp(6)
+    value_text: "0%"
+    title_text: "Stat"
+    value_num: 0
+    # kept so Python code that still assigns .value / .text keeps working
+    value: 0
+    text: ""
+
+    FloatLayout:
+        size_hint: None, None
+        size: dp(72), dp(72)
+        pos_hint: {"center_x": .5}
+        canvas.before:
+            Color:
+                rgba: c_line
+            Line:
+                circle: (self.center_x, self.center_y, dp(30), 0, 360)
+                width: dp(5)
+            Color:
+                rgba: c_ok if root.value_num >= 75 else (c_warn if root.value_num >= 50 else c_bad)
+            Line:
+                circle: (self.center_x, self.center_y, dp(30), 0, max(1, root.value_num * 3.6))
+                width: dp(5)
+                cap: "round"
+
+        MDLabel:
+            text: root.value_text
+            halign: "center"
+            valign: "center"
+            font_style: "Subtitle2"
+            bold: True
+            pos_hint: {"center_x": .5, "center_y": .5}
+
+    MDLabel:
+        text: root.title_text
+        halign: "center"
+        font_style: "Caption"
+        theme_text_color: "Secondary"
+        size_hint_y: None
+        height: dp(16)
+
+
+# Circular cloud picture. Python (CloudPhoto) loads `url`; the image is clipped to a
+# circle and stays invisible when offline / not loaded, so the initial shows through.
+<CloudPhoto>:
+    online: app.is_online
+    allow_stretch: True
+    keep_ratio: False
+    opacity: 1 if self.shown else 0
+    canvas.before:
+        StencilPush
+        Ellipse:
+            pos: self.pos
+            size: self.size
+        StencilUse
+    canvas.after:
+        StencilUnUse
+        Ellipse:
+            pos: self.pos
+            size: self.size
+        StencilPop
+
+# Round avatar: shows the cloud photo when online, the first letter otherwise.
+<PhotoAvatar@MDFloatLayout>:
+    letter: ""
+    photo_url: ""
+    bg: c_primary_tint
+    fg: c_primary
+    size_hint: None, None
+    size: dp(44), dp(44)
+    pos_hint: {"center_y": .5}
+    canvas.before:
+        Color:
+            rgba: root.bg or c_primary_tint
+        Ellipse:
+            pos: self.pos
+            size: self.size
+    MDLabel:
+        text: root.letter
+        halign: "center"
+        theme_text_color: "Custom"
+        text_color: root.fg
+        bold: True
+        font_style: "Subtitle1"
+        pos_hint: {"center_x": .5, "center_y": .5}
+    CloudPhoto:
+        url: root.photo_url
+        size_hint: 1, 1
+        pos_hint: {"x": 0, "y": 0}
+
+# Unread-message counter. Invisible at 0.
+<UnreadBadge@MDFloatLayout>:
+    count: 0
+    size_hint: None, None
+    width: dp(22) if root.count < 10 else dp(30)
+    height: dp(22)
+    opacity: 1 if root.count > 0 else 0
+    canvas.before:
+        Color:
+            rgba: c_accent
+        RoundedRectangle:
+            pos: self.pos
+            size: self.size
+            radius: [dp(11)]
+    MDLabel:
+        text: "99+" if root.count > 99 else str(root.count)
+        halign: "center"
+        theme_text_color: "Custom"
+        text_color: c_white
+        bold: True
+        font_size: "11sp"
+        pos_hint: {"center_x": .5, "center_y": .5}
+
+
+# ==============================================================================
+# SETTINGS DIALOG CONTENT
+# main.py calls Factory.SettingsContentLayout() but the original design.kv never
+# defined it, so opening Settings would have crashed. Rebuilt from the ids that
+# main.py reads (session_spinner, term_spinner).
+# ==============================================================================
+<SettingsContentLayout@MDBoxLayout>:
+    orientation: "vertical"
+    spacing: dp(8)
+    padding: [0, dp(8), 0, 0]
+    size_hint_y: None
+    height: dp(276)
+
+    MDLabel:
+        text: "Session"
+        font_style: "Caption"
+        theme_text_color: "Secondary"
+        size_hint_y: None
+        height: dp(18)
+    Spinner:
+        id: session_spinner
+        text: "2025/2026"
+        values: ["2025/2026", "2026/2027", "2027/2028", "2028/2029"]
+        size_hint_y: None
+        height: dp(44)
+
+    MDLabel:
+        text: "Term"
+        font_style: "Caption"
+        theme_text_color: "Secondary"
+        size_hint_y: None
+        height: dp(18)
+    Spinner:
+        id: term_spinner
+        text: "TERM 1"
+        values: ["TERM 1", "TERM 2", "TERM 3"]
+        size_hint_y: None
+        height: dp(44)
+
+    Widget:
+        size_hint_y: None
+        height: dp(4)
+
+    MDFillRoundFlatButton:
+        text: "Apply session and term"
+        md_bg_color: c_primary
+        theme_text_color: "Custom"
+        text_color: c_white
+        size_hint_x: 1
+        on_release: app.apply_changes(session_spinner.text, term_spinner.text)
+
+    MDFlatButton:
+        text: "Log out"
+        theme_text_color: "Custom"
+        text_color: c_bad
+        pos_hint: {"center_x": .5}
+        on_release: app.logout_to_login()
+
+
+# ==============================================================================
+# SPLASH
+# ==============================================================================
+<ProjectFMD_SplashScreen@MDScreen>:
+    name: 'ProjectFMD_SplashScreen'
+    md_bg_color: c_primary_dark
+
+    MDBoxLayout:
+        orientation: "vertical"
+        padding: dp(32)
+        spacing: dp(20)
+
+        Widget:
+
+        MDCard:
+            size_hint: None, None
+            size: dp(128), dp(128)
+            radius: [dp(32)]
+            md_bg_color: c_surface
+            elevation: 0
+            padding: dp(16)
+            pos_hint: {"center_x": .5}
+            Image:
+                id: txtlogo
+                source: bg
+
+        MDLabel:
+            text: sch_nm.title()
+            halign: "center"
+            theme_text_color: "Custom"
+            text_color: c_white
+            font_style: "H6"
+            bold: True
+            size_hint_y: None
+            height: dp(32)
+
+        MDSpinner:
+            size_hint: None, None
+            size: dp(22), dp(22)
+            line_width: dp(2)
+            color: c_white
+            pos_hint: {"center_x": .5}
+
+        MDLabel:
+            id: splashInfo
+            text: "Loading..."
+            halign: "center"
+            font_style: "Caption"
+            theme_text_color: "Custom"
+            text_color: c_white_soft
+            size_hint_y: None
+            height: dp(20)
+
+        Widget:
+
+
+# ==============================================================================
+# KPI CARDS  (dashboard insights)
+# ==============================================================================
+<AttendanceRowCard>:
+    orientation: "horizontal"
+    size_hint_y: None
+    height: dp(44)
+    padding: [dp(12), 0, dp(12), 0]
+    radius: [dp(10)]
+    md_bg_color: c_bg
+    elevation: 0
+    name_text: ""
+    rate_text: ""
+
+    MDLabel:
+        text: root.name_text
+        font_size: "13sp"
+        shorten: True
+        shorten_from: "right"
+        size_hint_x: .8
+    MDLabel:
+        text: root.rate_text
+        font_size: "13sp"
+        bold: True
+        halign: "right"
+        size_hint_x: .2
+
+<AcademicRowCard@MDCard>:
+    orientation: "horizontal"
+    size_hint_y: None
+    height: dp(44)
+    padding: [dp(12), 0, dp(12), 0]
+    spacing: dp(6)
+    radius: [dp(10)]
+    md_bg_color: c_bg
+    elevation: 0
+    name_text: ""
+    t1_text: ""
+    t2_text: ""
+    t3_text: ""
+
+    MDLabel:
+        text: root.name_text
+        font_size: "13sp"
+        shorten: True
+        shorten_from: "right"
+        size_hint_x: .55
+    MDLabel:
+        text: root.t1_text
+        font_size: "13sp"
+        halign: "center"
+        size_hint_x: .15
+    MDLabel:
+        text: root.t2_text
+        font_size: "13sp"
+        halign: "center"
+        size_hint_x: .15
+    MDLabel:
+        text: root.t3_text
+        font_size: "13sp"
+        halign: "center"
+        size_hint_x: .15
+
+<StemRowCard>:
+    orientation: "horizontal"
+    size_hint_y: None
+    height: dp(44)
+    padding: [dp(12), 0, dp(12), 0]
+    radius: [dp(10)]
+    md_bg_color: c_bg
+    elevation: 0
+    name_text: ""
+    rate_text: ""
+
+    MDLabel:
+        text: root.name_text
+        font_size: "13sp"
+        shorten: True
+        shorten_from: "right"
+        size_hint_x: .8
+    MDLabel:
+        text: root.rate_text
+        font_size: "13sp"
+        bold: True
+        halign: "right"
+        size_hint_x: .2
+
+<StemKPICard>:
+    orientation: "vertical"
+    padding: dp(14)
+    spacing: dp(8)
+    radius: [dp(14)]
+    md_bg_color: c_surface
+    line_color: c_line
+    elevation: 0
+
+    MDLabel:
+        id: overall_index
+        text: "STEM competency: 0.0%"
+        font_style: "Subtitle1"
+        bold: True
+        size_hint_y: None
+        height: dp(26)
+
+    MDBoxLayout:
+        size_hint_y: None
+        height: dp(44)
+        spacing: dp(8)
+        Spinner:
+            id: class_filter
+            text: "All Classes"
+            values: ["All Classes"]
+            on_text: root.fetch_stem_data()
+        Spinner:
+            id: subject_filter
+            text: "All Subjects"
+            values: ["All Subjects"]
+            on_text: root.fetch_stem_data()
+
+    MDBoxLayout:
+        size_hint_y: None
+        height: dp(20)
+        padding: [dp(12), 0, dp(12), 0]
+        MDLabel:
+            text: "Subject"
+            font_style: "Caption"
+            theme_text_color: "Secondary"
+        MDLabel:
+            text: "Rate"
+            font_style: "Caption"
+            theme_text_color: "Secondary"
+            halign: "right"
+
+    RecycleView:
+        id: rv
+        viewclass: 'StemRowCard'
+        RecycleBoxLayout:
+            default_size: None, dp(44)
+            default_size_hint: 1, None
+            size_hint_y: None
+            height: self.minimum_height
+            orientation: 'vertical'
+            spacing: dp(6)
+
+<AttendanceKPICard>:
+    orientation: "vertical"
+    padding: dp(14)
+    spacing: dp(8)
+    radius: [dp(14)]
+    md_bg_color: c_surface
+    line_color: c_line
+    elevation: 0
+
+    MDLabel:
+        id: overall_index
+        text: "Overall attendance: 0%"
+        font_style: "Subtitle1"
+        bold: True
+        size_hint_y: None
+        height: dp(26)
+
+    MDBoxLayout:
+        size_hint_y: None
+        height: dp(44)
+        Spinner:
+            id: class_filter
+            text: "All Classes"
+            values: ["All Classes"]
+            on_text: root.fetch_attendance_data(self.text)
+
+    MDBoxLayout:
+        size_hint_y: None
+        height: dp(20)
+        padding: [dp(12), 0, dp(12), 0]
+        MDLabel:
+            text: "Name"
+            font_style: "Caption"
+            theme_text_color: "Secondary"
+            size_hint_x: .8
+        MDLabel:
+            text: "Rate"
+            font_style: "Caption"
+            theme_text_color: "Secondary"
+            halign: "right"
+            size_hint_x: .2
+
+    RecycleView:
+        id: rv
+        viewclass: 'AttendanceRowCard'
+        RecycleBoxLayout:
+            default_size: None, dp(44)
+            default_size_hint: 1, None
+            size_hint_y: None
+            height: self.minimum_height
+            orientation: 'vertical'
+            spacing: dp(6)
+
+<AcademicKPICard>:
+    orientation: "vertical"
+    padding: dp(14)
+    spacing: dp(8)
+    radius: [dp(14)]
+    md_bg_color: c_surface
+    line_color: c_line
+    elevation: 0
+
+    MDLabel:
+        text: "Academic performance"
+        font_style: "Subtitle1"
+        bold: True
+        size_hint_y: None
+        height: dp(26)
+
+    MDBoxLayout:
+        size_hint_y: None
+        height: dp(44)
+        spacing: dp(8)
+        Spinner:
+            id: class_filter
+            text: "All Classes"
+            values: ["All Classes"]
+            on_text: root.fetch_academic_data(self.text, subject_filter.text)
+        Spinner:
+            id: subject_filter
+            text: "All Subjects"
+            values: ["All Subjects"]
+            on_text: root.fetch_academic_data(class_filter.text, self.text)
+
+    MDBoxLayout:
+        size_hint_y: None
+        height: dp(100)
+        spacing: dp(4)
+
+        CircularProgress:
+            id: overall_stat
+            title_text: "Overall"
+        CircularProgress:
+            id: term1_stat
+            title_text: "Term 1"
+        CircularProgress:
+            id: term2_stat
+            title_text: "Term 2"
+        CircularProgress:
+            id: term3_stat
+            title_text: "Term 3"
+
+    MDBoxLayout:
+        size_hint_y: None
+        height: dp(20)
+        padding: [dp(12), 0, dp(12), 0]
+        spacing: dp(6)
+        MDLabel:
+            text: "Name"
+            font_style: "Caption"
+            theme_text_color: "Secondary"
+            size_hint_x: .55
+        MDLabel:
+            text: "T1"
+            font_style: "Caption"
+            theme_text_color: "Secondary"
+            halign: "center"
+            size_hint_x: .15
+        MDLabel:
+            text: "T2"
+            font_style: "Caption"
+            theme_text_color: "Secondary"
+            halign: "center"
+            size_hint_x: .15
+        MDLabel:
+            text: "T3"
+            font_style: "Caption"
+            theme_text_color: "Secondary"
+            halign: "center"
+            size_hint_x: .15
+
+    RecycleView:
+        id: rv
+        viewclass: 'AcademicRowCard'
+        RecycleBoxLayout:
+            default_size: None, dp(44)
+            default_size_hint: 1, None
+            size_hint_y: None
+            height: self.minimum_height
+            orientation: 'vertical'
+            spacing: dp(6)
+
+
+# ==============================================================================
+# DASHBOARD
+# ==============================================================================
+<DashboardScreen>:
+    name: "dashboard"
+    md_bg_color: c_bg
+
+    MDBoxLayout:
+        orientation: 'vertical'
+
+        # ---- header: who is signed in -----------------------------------------
+        MDBoxLayout:
+            size_hint_y: None
+            height: dp(76)
+            md_bg_color: c_primary
+            padding: [dp(16), dp(10), dp(16), dp(10)]
+            spacing: dp(12)
+
+            PhotoAvatar:
+                id: logger_photo
+                letter: ""
+                photo_url: ""
+                bg: c_glass
+                fg: c_white
+                size: dp(48), dp(48)
+
+            MDBoxLayout:
+                orientation: "vertical"
+                MDLabel:
+                    id: logger_name
+                    theme_text_color: "Custom"
+                    text_color: c_white
+                    font_style: "H6"
+                    font_size: "18sp"
+                    bold: True
+                    shorten: True
+                    shorten_from: "right"
+                MDLabel:
+                    text: sch_nm.title()
+                    theme_text_color: "Custom"
+                    text_color: c_white_soft
+                    font_style: "Caption"
+                    shorten: True
+                    shorten_from: "right"
+
+        # ---- body ---------------------------------------------------------------
+        MDScrollView:
+            MDBoxLayout:
+                orientation: "vertical"
+                adaptive_height: True
+                spacing: dp(12)
+                padding: dp(12)
+
+                # Students / Subjects
+                MDBoxLayout:
+                    size_hint_y: None
+                    height: dp(76)
+                    spacing: dp(12)
+
+                    Surface:
+                        orientation: "horizontal"
+                        padding: dp(12)
+                        spacing: dp(12)
+                        ripple_behavior: True
+                        on_release: app.root.current = 'students_list'
+                        IconBadge:
+                            icon: "account-group-outline"
+                            bg: c_primary_tint
+                            fg: c_primary
+                        MDBoxLayout:
+                            orientation: "vertical"
+                            MDLabel:
+                                id: dash_total_students
+                                text: "0"
+                                font_style: "H5"
+                                bold: True
+                            MDLabel:
+                                text: "Students"
+                                font_style: "Caption"
+                                theme_text_color: "Secondary"
+
+                    Surface:
+                        orientation: "horizontal"
+                        padding: dp(12)
+                        spacing: dp(12)
+                        ripple_behavior: True
+                        on_release: app.root.current = 'subject_list'
+                        IconBadge:
+                            icon: "book-open-variant"
+                            bg: c_warn_bg
+                            fg: c_warn
+                        MDBoxLayout:
+                            orientation: "vertical"
+                            MDLabel:
+                                id: dash_total_subjects
+                                text: "0"
+                                font_style: "H5"
+                                bold: True
+                            MDLabel:
+                                text: "Subjects"
+                                font_style: "Caption"
+                                theme_text_color: "Secondary"
+
+                # Performance rings
+                Surface:
+                    size_hint_y: None
+                    height: dp(176)
+                    MDLabel:
+                        text: "Performance"
+                        font_style: "Subtitle1"
+                        bold: True
+                        size_hint_y: None
+                        height: dp(24)
+                    MDBoxLayout:
+                        spacing: dp(12)
+                        CircularProgress:
+                            id: academic_performance
+                            title_text: "Overall performance"
+                        CircularProgress:
+                            id: attendance_score
+                            title_text: "Attendance"
+
+                # Announcements
+                Surface:
+                    size_hint_y: None
+                    height: dp(150)
+                    padding: [dp(14), dp(6), dp(6), dp(10)]
+                    spacing: dp(0)
+                    MDBoxLayout:
+                        size_hint_y: None
+                        height: dp(44)
+                        MDLabel:
+                            text: "Announcements"
+                            font_style: "Subtitle1"
+                            bold: True
+                        MDIconButton:
+                            id: ann_edit_btn
+                            icon: "pencil-outline"
+                            theme_text_color: "Custom"
+                            text_color: c_primary
+                            pos_hint: {"center_y": .5}
+                            opacity: 0
+                            disabled: True
+                            on_release: app.root.current = "announcements_admin"
+                        MDIconButton:
+                            icon: "chevron-left"
+                            theme_text_color: "Custom"
+                            text_color: c_muted
+                            pos_hint: {"center_y": .5}
+                            on_release: ann_carousel.load_previous()
+                        MDIconButton:
+                            icon: "chevron-right"
+                            theme_text_color: "Custom"
+                            text_color: c_muted
+                            pos_hint: {"center_y": .5}
+                            on_release: ann_carousel.load_next()
+                    Carousel:
+                        id: ann_carousel
+                        direction: 'right'
+                        loop: True
+
+                MDLabel:
+                    text: "Insights"
+                    font_style: "Subtitle1"
+                    bold: True
+                    size_hint_y: None
+                    height: dp(24)
+
+                MDBoxLayout:
+                    id: kpi_rv_box
+                    orientation: "vertical"
+                    size_hint_y: None
+                    height: dp(700)
+
+                    RecycleView:
+                        id: kpi_rv
+                        key_viewclass: 'viewclass'
+                        RecycleBoxLayout:
+                            default_size: None, dp(450)
+                            default_size_hint: 1, None
+                            size_hint_y: None
+                            height: self.minimum_height
+                            orientation: "vertical"
+                            spacing: dp(12)
+
+
+# ==============================================================================
+# FINANCE
+# ==============================================================================
+<ClassSectionHeaderRow>:
+    orientation: "vertical"
+    size_hint_y: None
+    height: dp(96)
+    padding: [dp(14), dp(10), dp(14), dp(10)]
+    spacing: dp(6)
+    radius: [dp(14)]
+    md_bg_color: c_primary_tint
+    elevation: 0
+
+    MDBoxLayout:
+        size_hint_y: None
+        height: dp(30)
+        MDLabel:
+            text: root.class_title
+            font_style: "Subtitle1"
+            bold: True
+            theme_text_color: "Custom"
+            text_color: c_primary
+            shorten: True
+            shorten_from: "right"
+        MDLabel:
+            text: root.pupil_count
+            font_style: "Caption"
+            theme_text_color: "Secondary"
+            halign: "right"
+
+    MDBoxLayout:
+        spacing: dp(6)
+        MDBoxLayout:
+            orientation: "vertical"
+            MDLabel:
+                text: "Billed"
+                font_size: "10sp"
+                theme_text_color: "Secondary"
+            MDLabel:
+                text: root.expected_bill
+                font_size: "11sp"
+                bold: True
+                shorten: True
+        MDBoxLayout:
+            orientation: "vertical"
+            MDLabel:
+                text: "Paid"
+                font_size: "10sp"
+                theme_text_color: "Secondary"
+            MDLabel:
+                text: root.credits_collected
+                font_size: "11sp"
+                bold: True
+                shorten: True
+                theme_text_color: "Custom"
+                text_color: c_ok
+        MDBoxLayout:
+            orientation: "vertical"
+            MDLabel:
+                text: "Outstanding"
+                font_size: "10sp"
+                theme_text_color: "Secondary"
+            MDLabel:
+                text: root.credit_balance
+                font_size: "11sp"
+                bold: True
+                shorten: True
+                theme_text_color: "Custom"
+                text_color: c_bad
+
+<StudentFinanceRow>:
+    orientation: "vertical"
+    size_hint_y: None
+    height: dp(96)
+    padding: [dp(14), dp(10), dp(4), dp(10)]
+    spacing: dp(4)
+    radius: [dp(14)]
+    md_bg_color: c_surface
+    line_color: c_line
+    elevation: 0
+    ripple_behavior: True
+    on_release: app.root.get_screen('SchoolFinanceDashboard').open_payment_modal(root.student_name, root.student_id)
+
+    MDBoxLayout:
+        size_hint_y: None
+        height: dp(40)
+        spacing: dp(6)
+
+        MDBoxLayout:
+            orientation: "vertical"
+            MDLabel:
+                text: root.student_name
+                font_style: "Subtitle2"
+                bold: True
+                shorten: True
+                shorten_from: "right"
+            MDLabel:
+                text: f"ID: {root.student_id} | {root.student_class}"
+                font_style: "Caption"
+                theme_text_color: "Secondary"
+                shorten: True
+                shorten_from: "right"
+
+        MDLabel:
+            text: root.current_balance
+            halign: "right"
+            bold: True
+            font_style: "Subtitle2"
+            size_hint_x: None
+            width: dp(108)
+            shorten: True
+            theme_text_color: "Custom"
+            text_color: root.balance_text_color
+
+        MDIconButton:
+            icon: 'trash-can-outline'
+            theme_text_color: "Custom"
+            text_color: c_muted
+            pos_hint: {"center_y": .5}
+            on_release: app.root.get_screen('SchoolFinanceDashboard').verify_student_deletion_intent(root.student_id, root.student_name, root.index)
+
+    MDBoxLayout:
+        size_hint_y: None
+        height: dp(30)
+        spacing: dp(6)
+        padding: [0, 0, dp(10), 0]
+
+        MDBoxLayout:
+            orientation: "vertical"
+            MDLabel:
+                text: "Brought fwd"
+                font_size: "10sp"
+                theme_text_color: "Secondary"
+            MDLabel:
+                text: root.bal_bf
+                font_size: "11sp"
+                shorten: True
+        MDBoxLayout:
+            orientation: "vertical"
+            MDLabel:
+                text: "Term 1"
+                font_size: "10sp"
+                theme_text_color: "Secondary"
+            MDLabel:
+                text: root.p1
+                font_size: "11sp"
+                shorten: True
+        MDBoxLayout:
+            orientation: "vertical"
+            MDLabel:
+                text: "Term 2"
+                font_size: "10sp"
+                theme_text_color: "Secondary"
+            MDLabel:
+                text: root.p2
+                font_size: "11sp"
+                shorten: True
+        MDBoxLayout:
+            orientation: "vertical"
+            MDLabel:
+                text: "Term 3"
+                font_size: "10sp"
+                theme_text_color: "Secondary"
+            MDLabel:
+                text: root.p3
+                font_size: "11sp"
+                shorten: True
+
+<SchoolFinanceDashboard>:
+    name: "SchoolFinanceDashboard"
+    md_bg_color: c_bg
+
+    MDBoxLayout:
+        orientation: "vertical"
+
+        AppBar:
+            title: "Payments"
+            show_back: False
+            MDFillRoundFlatIconButton:
+                icon: "script-outline"
+                text: "Audit"
+                md_bg_color: c_glass
+                text_color: c_white
+                icon_color: c_white
+                size_hint_x: .36
+                pos_hint: {"center_y": .5}
+                on_release: app.root.current = 'AuditScreen'
+
+        # session / term / pupil count strip (continues the brown bar)
+        MDBoxLayout:
+            size_hint_y: None
+            height: dp(30)
+            md_bg_color: c_primary
+            padding: [dp(16), 0, dp(16), dp(8)]
+            spacing: dp(8)
+            MDLabel:
+                id: session_selectorTEXT
+                font_style: "Caption"
+                theme_text_color: "Custom"
+                text_color: c_white_soft
+                size_hint_x: .3
+            MDLabel:
+                id: term_selectorTEXT
+                font_style: "Caption"
+                theme_text_color: "Custom"
+                text_color: c_white_soft
+                size_hint_x: .3
+            MDLabel:
+                id: No_of_students
+                font_style: "Caption"
+                bold: True
+                halign: "right"
+                theme_text_color: "Custom"
+                text_color: c_white
+            MDLabel:
+                text: "pupils"
+                font_style: "Caption"
+                theme_text_color: "Custom"
+                text_color: c_white_soft
+                size_hint_x: None
+                width: dp(38)
+
+        # class filter + search
+        MDBoxLayout:
+            size_hint_y: None
+            height: dp(66)
+            padding: [dp(12), dp(10), dp(12), dp(8)]
+            spacing: dp(8)
+            Spinner:
+                id: classes_filter
+                text: "All Class"
+                values: ["All Class"]
+                size_hint: None, None
+                size: dp(116), dp(48)
+                pos_hint: {"center_y": .5}
+                on_text: root.fetch_all_student_ledgers()
+            MDTextField:
+                id: search_input
+                hint_text: "Search pupil name..."
+                mode: "round"
+                icon_left: "magnify"
+                fill_color_normal: c_surface
+                size_hint_y: None
+                height: dp(48)
+                pos_hint: {"center_y": .5}
+                on_text: root.filter_student_records(self.text)
+
+        # totals: school-wide row and selected-class row in one compact table
+        MDBoxLayout:
+            size_hint_y: None
+            height: dp(104)
+            padding: [dp(12), 0, dp(12), dp(8)]
+            Surface:
+                padding: [dp(12), dp(10), dp(12), dp(10)]
+                spacing: dp(4)
+
+                MDBoxLayout:
+                    size_hint_y: None
+                    height: dp(14)
+                    Widget:
+                        size_hint_x: None
+                        width: dp(48)
+                    MDLabel:
+                        text: "Expected"
+                        font_size: "10sp"
+                        theme_text_color: "Secondary"
+                    MDLabel:
+                        text: "Collected"
+                        font_size: "10sp"
+                        theme_text_color: "Secondary"
+                    MDLabel:
+                        text: "Outstanding"
+                        font_size: "10sp"
+                        theme_text_color: "Secondary"
+
+                MDBoxLayout:
+                    MDLabel:
+                        text: "School"
+                        font_size: "11sp"
+                        theme_text_color: "Secondary"
+                        size_hint_x: None
+                        width: dp(48)
+                    MDLabel:
+                        id: total_amt
+                        text: "₦0.00"
+                        font_size: "12sp"
+                        bold: True
+                        shorten: True
+                    MDLabel:
+                        id: total_credit
+                        text: "₦0.00"
+                        font_size: "12sp"
+                        bold: True
+                        shorten: True
+                        theme_text_color: "Custom"
+                        text_color: c_ok
+                    MDLabel:
+                        id: net_remaining_card
+                        text: "₦0.00"
+                        font_size: "12sp"
+                        bold: True
+                        shorten: True
+                        theme_text_color: "Custom"
+                        text_color: c_bad
+
+                MDBoxLayout:
+                    MDLabel:
+                        text: "Class"
+                        font_size: "11sp"
+                        theme_text_color: "Secondary"
+                        size_hint_x: None
+                        width: dp(48)
+                    MDLabel:
+                        id: total_expected
+                        text: "₦0.00"
+                        font_size: "12sp"
+                        bold: True
+                        shorten: True
+                    MDLabel:
+                        id: total_collected
+                        text: "₦0.00"
+                        font_size: "12sp"
+                        bold: True
+                        shorten: True
+                        theme_text_color: "Custom"
+                        text_color: c_ok
+                    MDLabel:
+                        id: total_remaining
+                        text: "₦0.00"
+                        font_size: "12sp"
+                        bold: True
+                        shorten: True
+                        theme_text_color: "Custom"
+                        text_color: c_bad
+
+        RecycleView:
+            id: finance_rv
+            viewclass: 'StudentFinanceRow'
+            RecycleBoxLayout:
+                default_size: None, dp(96)
+                default_size_hint: 1, None
+                size_hint_y: None
+                height: self.minimum_height
+                orientation: "vertical"
+                spacing: dp(8)
+                padding: [dp(12), dp(4), dp(12), dp(12)]
+
+
+<FinanceAuditScreen>:
+    name: "AuditScreen"
+    md_bg_color: c_bg
+
+    MDBoxLayout:
+        orientation: 'vertical'
+
+        AppBar:
+            title: "Ledger audit"
+            show_back: True
+            back_target: "main_tabs"
+
+        MDBoxLayout:
+            orientation: 'vertical'
+            spacing: dp(8)
+            padding: dp(12)
+
+            MDTextField:
+                id: audit_search_input
+                hint_text: "Search by name, date or time"
+                mode: "round"
+                icon_left: "magnify"
+                fill_color_normal: c_surface
+                size_hint_y: None
+                height: dp(48)
+                on_text: root.filter_audit_records(self.text)
+
+            RecycleView:
+                id: audit_rv
+                viewclass: "AuditLogCard"
+                RecycleBoxLayout:
+                    default_size: None, dp(64)
+                    default_size_hint: 1, None
+                    size_hint_y: None
+                    height: self.minimum_height
+                    orientation: "vertical"
+                    spacing: dp(8)
+
+<AuditLogCard>:
+    orientation: "vertical"
+    size_hint_y: None
+    height: dp(64)
+    padding: [dp(14), dp(8), dp(14), dp(8)]
+    radius: [dp(12)]
+    md_bg_color: c_surface
+    line_color: c_line
+    elevation: 0
+    ripple_behavior: True
+
+    MDBoxLayout:
+        MDLabel:
+            text: root.details
+            font_size: "13sp"
+            bold: True
+            shorten: True
+            shorten_from: "right"
+        MDLabel:
+            text: root.timestamp
+            font_style: "Caption"
+            theme_text_color: "Secondary"
+            halign: "right"
+            size_hint_x: None
+            width: dp(116)
+    MDLabel:
+        text: root.meta
+        font_style: "Caption"
+        theme_text_color: "Secondary"
+        shorten: True
+        shorten_from: "right"
+
+
+# ==============================================================================
+# SUBJECTS
+# ==============================================================================
+<SubjectsScreen>:
+    name: "subject_list"
+    md_bg_color: c_bg
+
+    MDBoxLayout:
+        orientation: "vertical"
+
+        AppBar:
+            title: "Subjects"
+            show_back: True
+            back_target: "main_tabs"
+            MDLabel:
+                id: sub_dash_count
+                theme_text_color: "Custom"
+                text_color: c_white_soft
+                font_style: "Subtitle1"
+                bold: True
+                halign: "right"
+                size_hint_x: None
+                width: dp(40)
+            MDIconButton:
+                icon: "plus"
+                theme_text_color: "Custom"
+                text_color: c_white
+                pos_hint: {"center_y": .5}
+                on_release: root.open_class_assignment_dialog()
+
+        RecycleView:
+            id: subject_rv
+            viewclass: 'SubjectListRow'
+            RecycleBoxLayout:
+                default_size: None, dp(52)
+                default_size_hint: 1, None
+                size_hint_y: None
+                height: self.minimum_height
+                orientation: 'vertical'
+                spacing: dp(8)
+                padding: dp(12)
+
+<SubjectListRow>:
+    orientation: "horizontal"
+    size_hint_y: None
+    height: dp(52)
+    padding: [dp(16), 0, dp(4), 0]
+    spacing: dp(8)
+    radius: [dp(12)]
+    md_bg_color: c_surface
+    line_color: c_line
+    elevation: 0
+
+    MDLabel:
+        text: root.subject_name
+        font_style: "Subtitle2"
+        bold: True
+        shorten: True
+        shorten_from: "right"
+        pos_hint: {"center_y": .5}
+
+    MDIconButton:
+        icon: "trash-can-outline"
+        theme_text_color: "Custom"
+        text_color: c_bad
+        pos_hint: {"center_y": .5}
+        on_release: root.trigger_delete()
+
+# Unused design mock, kept (restyled) in case something still references it.
+<SubjectListCard@MDCard>:
+    size_hint_y: None
+    height: dp(64)
+    radius: [dp(14)]
+    elevation: 0
+    md_bg_color: c_surface
+    line_color: c_line
+    padding: [dp(16), dp(8), dp(12), dp(8)]
+    spacing: dp(8)
+
+    subject_name: "mathematics"
+    t1_score: "80%"
+    t2_score: "90%"
+    t3_score: "-"
+    action_icon: "pencil-outline"
+
+    MDLabel:
+        text: root.subject_name
+        font_style: "Subtitle2"
+        size_hint_x: 0.4
+        pos_hint: {"center_y": .5}
+
+    MDFloatLayout:
+        size_hint_x: 0.15
+        MDIconButton:
+            icon: root.action_icon
+            theme_text_color: "Custom"
+            text_color: c_primary
+            pos_hint: {"center_x": .5, "center_y": .5}
+            md_bg_color: c_primary_tint
+            icon_size: "16sp"
+
+<AddSubjectContent>:
+    orientation: "vertical"
+    spacing: dp(12)
+    size_hint_y: None
+    height: dp(400)
+
+    MDTextField:
+        id: subject_input
+        hint_text: "Enter subject name"
+        helper_text: "e.g., MATHEMATICS"
+        helper_text_mode: "on_focus"
+        mode: "rectangle"
+
+    RecycleView:
+        id: subjects_rv
+        viewclass: "SubjectListRow"
+        RecycleBoxLayout:
+            default_size: None, dp(52)
+            default_size_hint: 1, None
+            size_hint_y: None
+            height: self.minimum_height
+            orientation: 'vertical'
+            spacing: dp(8)
+
+<AddSubjectDialogContent>:
+    orientation: "vertical"
+    spacing: dp(16)
+    size_hint_y: None
+    height: dp(280)
+
+    MDBoxLayout:
+        size_hint_y: None
+        height: dp(30)
+        MDLabel:
+            text: "Subjects added"
+            font_style: "H6"
+        MDLabel:
+            text: "4"
+            font_style: "H6"
+            halign: "right"
+
+    MDBoxLayout:
+        size_hint_y: None
+        height: dp(40)
+        spacing: dp(12)
+        MDFillRoundFlatIconButton:
+            icon: "account-multiple"
+            text: "Select class"
+            md_bg_color: c_primary
+            text_color: c_white
+            icon_color: c_white
+            size_hint_x: 0.5
+        MDRoundFlatIconButton:
+            icon: "cursor-move"
+            text: "Move"
+            text_color: c_primary
+            icon_color: c_primary
+            line_color: c_line_strong
+            size_hint_x: 0.5
+
+    MDBoxLayout:
+        orientation: "vertical"
+        spacing: dp(8)
+        MDCard:
+            size_hint_y: None
+            height: dp(50)
+            radius: [dp(12)]
+            elevation: 0
+            padding: dp(10)
+            md_bg_color: c_surface
+            line_color: c_line
+            MDIcon:
+                icon: "chart-arc"
+                theme_text_color: "Custom"
+                text_color: c_muted
+                font_size: "24sp"
+                pos_hint: {"center_y": .5}
+            Widget:
+                size_hint_x: None
+                width: dp(12)
+            MDLabel:
+                text: "English"
+                pos_hint: {"center_y": .5}
+            MDCheckbox:
+                size_hint: None, None
+                size: dp(48), dp(48)
+                pos_hint: {"center_y": .5}
+
+<AssignSubjectContent>:
+    orientation: "vertical"
+    spacing: dp(12)
+    size_hint_y: None
+    height: dp(400)
+
+    Spinner:
+        id: target_class_spinner
+        size_hint_y: None
+        height: dp(44)
+
+    RecycleView:
+        id: assign_rv
+        viewclass: "ClassSubjectAssignRow"
+        RecycleBoxLayout:
+            default_size: None, dp(48)
+            default_size_hint: 1, None
+            size_hint_y: None
+            height: self.minimum_height
+            orientation: 'vertical'
+            spacing: dp(8)
+
+<ClassSubjectAssignRow>:
+    orientation: "horizontal"
+    size_hint_y: None
+    height: dp(48)
+    padding: [dp(14), 0, dp(6), 0]
+    spacing: dp(10)
+    radius: [dp(10)]
+    md_bg_color: c_surface
+    line_color: c_line
+
+    MDLabel:
+        text: root.subject_name
+        size_hint_x: 0.8
+        font_size: "14sp"
+        pos_hint: {"center_y": .5}
+
+    MDCheckbox:
+        size_hint: None, None
+        size: dp(40), dp(40)
+        active: root.is_selected
+        pos_hint: {"center_y": .5}
+        on_active: root.on_checkbox_active(self, self.active)
+
+
+# ==============================================================================
+# STUDENTS
+# ==============================================================================
+<StudentsScreen>:
+    name: "students_list"
+    md_bg_color: c_bg
+
+    MDBoxLayout:
+        orientation: 'vertical'
+
+        AppBar:
+            title: "Students"
+            show_back: True
+            back_target: "main_tabs"
+            MDBoxLayout:
+                orientation: "vertical"
+                size_hint_x: None
+                width: dp(140)
+                MDLabel:
+                    id: class_name_lbl
+                    text: "Class: All Classes"
+                    font_style: "Caption"
+                    bold: True
+                    halign: "right"
+                    theme_text_color: "Custom"
+                    text_color: c_white
+                    shorten: True
+                    shorten_from: "right"
+                MDLabel:
+                    id: pupil_count_lbl
+                    text: "Total Pupils: 0"
+                    font_style: "Caption"
+                    halign: "right"
+                    theme_text_color: "Custom"
+                    text_color: c_white_soft
+
+        MDBoxLayout:
+            orientation: 'vertical'
+            spacing: dp(8)
+            padding: dp(12)
+
+            MDTextField:
+                id: search_field
+                hint_text: "Search by name or ID..."
+                mode: "round"
+                icon_left: "magnify"
+                fill_color_normal: c_surface
+                size_hint_y: None
+                height: dp(48)
+                on_text: root.filter_students(self.text)
+
+            RecycleView:
+                id: rv
+                viewclass: 'StudentListRow'
+                RecycleBoxLayout:
+                    default_size: None, dp(72)
+                    default_size_hint: 1, None
+                    size_hint_y: None
+                    height: self.minimum_height
+                    orientation: 'vertical'
+                    spacing: dp(8)
+
+<StudentListRow>:
+    orientation: 'horizontal'
+    padding: [dp(12), dp(8), dp(4), dp(8)]
+    spacing: dp(8)
+    size_hint_y: None
+    height: dp(72)
+    radius: [dp(14)]
+    md_bg_color: c_surface
+    line_color: c_line
+    elevation: 0
+    ripple_behavior: True
+    on_release: root.open_chat()
+
+    student_id: ""
+    student_name: ""
+    student_class: ""
+
+    PhotoAvatar:
+        letter: root.student_name[:1].upper()
+        photo_url: root.photo_url
+        size: dp(44), dp(44)
+
+    MDBoxLayout:
+        orientation: 'vertical'
+        spacing: dp(2)
+        MDLabel:
+            text: root.student_name
+            font_style: "Subtitle1"
+            bold: True
+            shorten: True
+            shorten_from: 'right'
+        MDLabel:
+            text: root.last_message if root.last_message else f"ID: {root.student_id}  |  Class: {root.student_class}"
+            font_style: "Caption"
+            theme_text_color: "Custom"
+            text_color: c_ink if root.unread > 0 else c_muted
+            bold: root.unread > 0
+            shorten: True
+            shorten_from: 'right'
+
+    # time of the last message + unread badge
+    MDBoxLayout:
+        orientation: "vertical"
+        size_hint_x: None
+        width: dp(46)
+        spacing: dp(4)
+        padding: [0, dp(2), 0, dp(2)]
+        MDLabel:
+            text: root.last_time
+            font_style: "Caption"
+            halign: "right"
+            theme_text_color: "Custom"
+            text_color: c_accent if root.unread > 0 else c_muted
+            size_hint_y: None
+            height: dp(16)
+        UnreadBadge:
+            count: root.unread
+            pos_hint: {"right": 1}
+
+    MDIconButton:
+        icon: "pencil-outline"
+        theme_text_color: "Custom"
+        text_color: c_primary
+        pos_hint: {"center_y": .5}
+        on_release: root.trigger_rename()
+
+    MDIconButton:
+        icon: "trash-can-outline"
+        theme_text_color: "Custom"
+        text_color: c_bad
+        pos_hint: {"center_y": .5}
+        on_release: root.trigger_delete()
+
+
+# ==============================================================================
+# GRADING
+# ==============================================================================
+<GradingScreen>:
+    name: "grading_list"
+    md_bg_color: c_bg
+
+    MDBoxLayout:
+        orientation: 'vertical'
+
+        AppBar:
+            title: "Grading sheet"
+            show_back: False
+
+        MDBoxLayout:
+            size_hint_y: None
+            height: dp(62)
+            padding: [dp(12), dp(10), dp(12), dp(8)]
+            spacing: dp(8)
+            Spinner:
+                id: class_spinner
+                text: "Select Class"
+                values: []
+                size_hint: .4, None
+                height: dp(44)
+                pos_hint: {"center_y": .5}
+            Spinner:
+                id: subject_spinner
+                text: "Select Subject"
+                values: []
+                size_hint: .6, None
+                height: dp(44)
+                pos_hint: {"center_y": .5}
+
+        RecycleView:
+            id: grading_rv
+            viewclass: 'GradingRow'
+            RecycleBoxLayout:
+                default_size: None, dp(188)
+                default_size_hint: 1, None
+                size_hint_y: None
+                height: self.minimum_height
+                orientation: 'vertical'
+                spacing: dp(10)
+                padding: [dp(12), dp(4), dp(12), dp(12)]
+
+<GradingRow>:
+    orientation: "vertical"
+    size_hint: 1, None
+    height: dp(188)
+    padding: [dp(14), dp(12), dp(14), dp(12)]
+    spacing: dp(8)
+    radius: [dp(14)]
+    md_bg_color: c_surface
+    line_color: c_line
+
+    # pupil + running total
+    MDBoxLayout:
+        size_hint_y: None
+        height: dp(40)
+        spacing: dp(10)
+        PhotoAvatar:
+            letter: root.student_name[:1].upper()
+            photo_url: root.photo_url
+            size: dp(40), dp(40)
+        MDLabel:
+            text: root.student_name
+            font_style: "Subtitle1"
+            bold: True
+            shorten: True
+            shorten_from: "right"
+        MDLabel:
+            text: f"Total: {root.total}"
+            markup: True
+            halign: "right"
+            font_size: "14sp"
+            bold: True
+            size_hint_x: None
+            width: dp(96)
+            theme_text_color: "Custom"
+            text_color: c_primary
+
+    # scores
+    MDBoxLayout:
+        size_hint_y: None
+        height: dp(58)
+        spacing: dp(10)
+        MDTextField:
+            text: root.test1
+            hint_text: "CA 1"
+            mode: "rectangle"
+            input_filter: 'float'
+            pos_hint: {"center_y": .5}
+            on_text: root.update_record('test1', self.text)
+        MDTextField:
+            text: root.test2
+            hint_text: "CA 2"
+            mode: "rectangle"
+            input_filter: 'float'
+            pos_hint: {"center_y": .5}
+            on_text: root.update_record('test2', self.text)
+        MDTextField:
+            text: root.exam
+            hint_text: "Exam"
+            mode: "rectangle"
+            input_filter: 'float'
+            pos_hint: {"center_y": .5}
+            on_text: root.update_record('exam', self.text)
+
+    # grade + save
+    MDBoxLayout:
+        size_hint_y: None
+        height: dp(40)
+        spacing: dp(10)
+
+        MDFloatLayout:
+            size_hint: None, None
+            size: dp(34), dp(34)
+            pos_hint: {"center_y": .5}
+            canvas.before:
+                Color:
+                    rgba: (c_ok if root.grade[:1].upper() in ("A", "B") else (c_warn if root.grade[:1].upper() in ("C", "D") else c_bad)) if root.grade.strip() not in ("", "-") else c_line_strong
+                Ellipse:
+                    pos: self.pos
+                    size: self.size
+            MDLabel:
+                text: root.grade
+                theme_text_color: "Custom"
+                text_color: c_white
+                bold: True
+                halign: "center"
+                font_size: "16sp"
+                pos_hint: {"center_x": .5, "center_y": .5}
+
+        MDLabel:
+            text: "Grade"
+            font_style: "Caption"
+            theme_text_color: "Secondary"
+
+        MDFillRoundFlatButton:
+            text: "Save"
+            font_size: "13sp"
+            md_bg_color: c_primary
+            theme_text_color: "Custom"
+            text_color: c_white
+            size_hint_x: .34
+            pos_hint: {"center_y": .5}
+            on_release: root.save_row_data()
+
+
+# ==============================================================================
+# ATTENDANCE  (class teacher)
+# ==============================================================================
+<AttendanceScreen>:
+    name: "attendance_list"
+    md_bg_color: c_bg
+    on_enter: root.load_attendance_data()
+
+    MDBoxLayout:
+        orientation: 'vertical'
+
+        AppBar:
+            title: "Student attendance"
+            show_back: False
+
+        MDBoxLayout:
+            orientation: 'vertical'
+            padding: [dp(12), dp(12), dp(12), 0]
+            spacing: dp(8)
+
+            Surface:
+                size_hint_y: None
+                height: dp(112)
+                padding: dp(12)
+                spacing: dp(6)
+
+                MDBoxLayout:
+                    size_hint_y: None
+                    height: dp(40)
+                    spacing: dp(8)
+                    TonalButton:
+                        id: date_picker_btn
+                        text: root.selected_date
+                        size_hint_x: .4
+                        on_release: root.show_date_picker()
+                    TonalButton:
+                        id: am_time_btn
+                        text: "AM Time"
+                        size_hint_x: .3
+                        on_release: root.show_time_picker('AM')
+                    TonalButton:
+                        id: pm_time_btn
+                        text: "PM Time"
+                        size_hint_x: .3
+                        on_release: root.show_time_picker('PM')
+
+                MDBoxLayout:
+                    size_hint_y: None
+                    height: dp(40)
+                    spacing: dp(2)
+                    MDLabel:
+                        text: "Select all"
+                        font_style: "Body2"
+                        theme_text_color: "Secondary"
+                    MDLabel:
+                        text: "AM"
+                        font_style: "Caption"
+                        halign: "right"
+                        size_hint_x: None
+                        width: dp(24)
+                    MDCheckbox:
+                        size_hint: None, None
+                        size: dp(40), dp(40)
+                        pos_hint: {"center_y": .5}
+                        on_active: root.toggle_all_am(self, self.active)
+                    MDLabel:
+                        text: "PM"
+                        font_style: "Caption"
+                        halign: "right"
+                        size_hint_x: None
+                        width: dp(24)
+                    MDCheckbox:
+                        size_hint: None, None
+                        size: dp(40), dp(40)
+                        pos_hint: {"center_y": .5}
+                        on_active: root.toggle_all_pm(self, self.active)
+                    MDFillRoundFlatButton:
+                        text: "Save"
+                        font_size: "13sp"
+                        md_bg_color: c_primary
+                        theme_text_color: "Custom"
+                        text_color: c_white
+                        size_hint_x: .3
+                        pos_hint: {"center_y": .5}
+                        on_release: root.save_attendance_data()
+
+            # column captions, aligned with the checkbox columns in each row
+            MDBoxLayout:
+                size_hint_y: None
+                height: dp(20)
+                padding: [dp(12), 0, dp(8), 0]
+                spacing: dp(8)
+                Widget:
+                MDLabel:
+                    text: "AM"
+                    font_style: "Caption"
+                    theme_text_color: "Secondary"
+                    halign: "center"
+                    size_hint_x: None
+                    width: dp(40)
+                MDLabel:
+                    text: "PM"
+                    font_style: "Caption"
+                    theme_text_color: "Secondary"
+                    halign: "center"
+                    size_hint_x: None
+                    width: dp(40)
+
+            RecycleView:
+                id: attendance_rv
+                viewclass: "ActiveAttendanceCard"
+                RecycleBoxLayout:
+                    default_size: None, dp(64)
+                    default_size_hint: 1, None
+                    size_hint_y: None
+                    spacing: dp(8)
+                    height: self.minimum_height
+                    padding: [0, 0, 0, dp(12)]
+                    orientation: 'vertical'
+
+<ActiveAttendanceCard>:
+    student_name: ""
+    student_class: ""
+    am_checked: False
+    pm_checked: False
+
+    orientation: "horizontal"
+    size_hint_y: None
+    height: dp(64)
+    size_hint_x: 1
+    radius: [dp(14)]
+    md_bg_color: c_surface
+    line_color: c_line
+    elevation: 0
+    padding: [dp(12), dp(8), dp(8), dp(8)]
+    spacing: dp(8)
+
+    PhotoAvatar:
+        letter: root.student_name[:1].upper()
+        photo_url: root.photo_url
+        size: dp(40), dp(40)
+
+    MDBoxLayout:
+        orientation: "vertical"
+        MDLabel:
+            text: root.student_name
+            font_style: "Subtitle2"
+            bold: True
+            shorten: True
+            shorten_from: "right"
+        MDLabel:
+            text: root.student_class
+            font_style: "Caption"
+            theme_text_color: "Secondary"
+
+    MDCheckbox:
+        id: am_check
+        size_hint: None, None
+        size: dp(40), dp(40)
+        pos_hint: {"center_y": .5}
+        active: root.am_checked
+        on_active: root.on_am_checkbox_active(self, self.active)
+
+    MDCheckbox:
+        id: pm_check
+        size_hint: None, None
+        size: dp(40), dp(40)
+        pos_hint: {"center_y": .5}
+        active: root.pm_checked
+        on_active: root.on_pm_checkbox_active(self, self.active)
+
+
+# ==============================================================================
+# STAFF ATTENDANCE  (admin)
+# ==============================================================================
+<StaffAttendanceScreen>:
+    name: "staff_attendance"
+    md_bg_color: c_bg
+    on_enter: root.refresh_screen()
+
+    MDBoxLayout:
+        orientation: 'vertical'
+
+        AppBar:
+            title: "Staff attendance"
+            show_back: True
+            back_target: "main_tabs"
+
+        MDBoxLayout:
+            orientation: 'vertical'
+            padding: [dp(12), dp(12), dp(12), 0]
+            spacing: dp(8)
+
+            Surface:
+                size_hint_y: None
+                height: dp(104)
+                padding: dp(12)
+                spacing: dp(6)
+
+                MDBoxLayout:
+                    size_hint_y: None
+                    height: dp(40)
+                    spacing: dp(8)
+                    TonalButton:
+                        id: date_picker_btn
+                        text: root.selected_date
+                        size_hint_x: .4
+                        on_release: root.show_date_picker()
+                    TonalButton:
+                        id: am_time_btn
+                        text: "AM Time"
+                        size_hint_x: .3
+                        on_release: root.show_time_picker('AM')
+                    TonalButton:
+                        id: pm_time_btn
+                        text: "PM Time"
+                        size_hint_x: .3
+                        on_release: root.show_time_picker('PM')
+
+                MDBoxLayout:
+                    size_hint_y: None
+                    height: dp(40)
+                    spacing: dp(2)
+                    MDLabel:
+                        text: "Select all"
+                        font_style: "Body2"
+                        theme_text_color: "Secondary"
+                    MDLabel:
+                        text: "AM"
+                        font_style: "Caption"
+                        halign: "right"
+                        size_hint_x: None
+                        width: dp(24)
+                    MDCheckbox:
+                        size_hint: None, None
+                        size: dp(40), dp(40)
+                        pos_hint: {"center_y": .5}
+                        on_active: root.toggle_all_am(self, self.active)
+                    MDLabel:
+                        text: "PM"
+                        font_style: "Caption"
+                        halign: "right"
+                        size_hint_x: None
+                        width: dp(24)
+                    MDCheckbox:
+                        size_hint: None, None
+                        size: dp(40), dp(40)
+                        pos_hint: {"center_y": .5}
+                        on_active: root.toggle_all_pm(self, self.active)
+
+            MDBoxLayout:
+                size_hint_y: None
+                height: dp(20)
+                padding: [dp(12), 0, dp(4), 0]
+                spacing: dp(8)
+                Widget:
+                MDLabel:
+                    text: "AM"
+                    font_style: "Caption"
+                    theme_text_color: "Secondary"
+                    halign: "center"
+                    size_hint_x: None
+                    width: dp(40)
+                MDLabel:
+                    text: "PM"
+                    font_style: "Caption"
+                    theme_text_color: "Secondary"
+                    halign: "center"
+                    size_hint_x: None
+                    width: dp(40)
+                Widget:
+                    size_hint_x: None
+                    width: dp(48)
+
+            RecycleView:
+                id: attendance_rv
+                viewclass: "StaffAttendanceRow"
+                RecycleBoxLayout:
+                    default_size: None, dp(64)
+                    default_size_hint: 1, None
+                    size_hint_y: None
+                    spacing: dp(8)
+                    height: self.minimum_height
+                    padding: [0, 0, 0, dp(12)]
+                    orientation: 'vertical'
+
+<StaffAttendanceRow>:
+    orientation: "horizontal"
+    size_hint_y: None
+    height: dp(64)
+    size_hint_x: 1
+    radius: [dp(14)]
+    md_bg_color: c_surface
+    line_color: c_line
+    padding: [dp(12), dp(8), dp(4), dp(8)]
+    spacing: dp(8)
+
+    PhotoAvatar:
+        letter: root.staff_name[:1].upper()
+        photo_url: root.photo_url
+        size: dp(40), dp(40)
+
+    MDBoxLayout:
+        orientation: "vertical"
+        MDLabel:
+            text: root.staff_name
+            font_style: "Subtitle2"
+            bold: True
+            shorten: True
+            shorten_from: "right"
+        MDLabel:
+            text: root.staff_role
+            font_style: "Caption"
+            theme_text_color: "Secondary"
+            shorten: True
+            shorten_from: "right"
+
+    MDCheckbox:
+        size_hint: None, None
+        size: dp(40), dp(40)
+        pos_hint: {"center_y": .5}
+        active: root.am_checked
+        on_active: root.on_am_toggle(self, self.active)
+
+    MDCheckbox:
+        size_hint: None, None
+        size: dp(40), dp(40)
+        pos_hint: {"center_y": .5}
+        active: root.pm_checked
+        on_active: root.on_pm_toggle(self, self.active)
+
+    MDIconButton:
+        icon: "content-save-outline"
+        theme_text_color: "Custom"
+        text_color: c_primary
+        pos_hint: {"center_y": .5}
+        on_release: root.save_row_data()
+
+# Unused design mock, kept (restyled) in case something still references it.
+<StaffActiveAttendanceCard@MDCard>:
+    size_hint_y: None
+    height: dp(64)
+    size_hint_x: 1
+    radius: [dp(14)]
+    md_bg_color: c_surface
+    line_color: c_line
+    elevation: 0
+    padding: [dp(12), dp(8), dp(4), dp(8)]
+    spacing: dp(8)
+
+    Avatar:
+        letter: "F"
+
+    MDLabel:
+        text: "FLOURISH MARK"
+        font_style: "Subtitle2"
+        bold: True
+        pos_hint: {"center_y": .5}
+
+    MDCheckbox:
+        id: am_check
+        size_hint: None, None
+        size: dp(40), dp(40)
+        pos_hint: {"center_y": .5}
+
+    MDCheckbox:
+        id: pm_check
+        size_hint: None, None
+        size: dp(40), dp(40)
+        pos_hint: {"center_y": .5}
+
+    MDIconButton:
+        icon: "content-save-outline"
+        theme_text_color: "Custom"
+        text_color: c_primary
+        pos_hint: {"center_y": .5}
+        on_release: root.save_row_data()
+
+
+# ==============================================================================
+# PROFILE
+# ==============================================================================
+<UserProfileScreen>:
+    name: "user_profile"
+    md_bg_color: c_bg
+
+    MDBoxLayout:
+        orientation: "vertical"
+
+        AppBar:
+            title: "Profile"
+            show_back: False
+
+        MDScrollView:
+            MDBoxLayout:
+                orientation: "vertical"
+                adaptive_height: True
+                padding: dp(12)
+                spacing: dp(12)
+
+                # identity
+                Surface:
+                    orientation: "horizontal"
+                    size_hint_y: None
+                    height: dp(108)
+                    padding: dp(16)
+                    spacing: dp(16)
+
+                    PhotoAvatar:
+                        id: avatar_placeholder
+                        letter: ""
+                        photo_url: ""
+                        size: dp(76), dp(76)
+
+                    MDBoxLayout:
+                        orientation: "vertical"
+                        spacing: dp(2)
+                        MDLabel:
+                            id: prof_header_name
+                            text: "Teacher Name"
+                            font_style: "H6"
+                            bold: True
+                            shorten: True
+                            shorten_from: "right"
+                        MDLabel:
+                            id: prof_header_role
+                            text: "Subject Teacher"
+                            font_style: "Body2"
+                            theme_text_color: "Secondary"
+
+                # performance
+                Surface:
+                    size_hint_y: None
+                    height: dp(176)
+                    MDLabel:
+                        text: "Performance"
+                        font_style: "Subtitle1"
+                        bold: True
+                        size_hint_y: None
+                        height: dp(24)
+                    MDBoxLayout:
+                        spacing: dp(12)
+                        CircularProgress:
+                            id: attendance_stat
+                            title_text: "Attendance"
+                        CircularProgress:
+                            id: performance_stat
+                            title_text: "Class/subject delivery"
+
+                # details form
+                Surface:
+                    adaptive_height: True
+                    spacing: dp(14)
+                    padding: dp(16)
+
+                    MDLabel:
+                        text: "Personal and registration details"
+                        font_style: "Subtitle1"
+                        bold: True
+                        size_hint_y: None
+                        height: dp(24)
+
+                    MDTextField:
+                        id: prof_staff_id
+                        hint_text: "Staff ID"
+                        icon_right: "badge-account-horizontal"
+                        mode: "rectangle"
+                        readonly: True
+
+                    MDTextField:
+                        id: prof_staff_name
+                        hint_text: "Full name"
+                        icon_right: "account"
+                        mode: "rectangle"
+
+                    # role
+                    MDBoxLayout:
+                        orientation: "horizontal"
+                        size_hint_y: None
+                        height: dp(48)
+                        spacing: dp(10)
+                        MDLabel:
+                            text: "Role / position"
+                            size_hint_x: 0.35
+                            font_style: "Body2"
+                            theme_text_color: "Secondary"
+                        Spinner:
+                            id: prof_staff_role
+                            text: "Select Role"
+                            size_hint: 0.65, None
+                            height: dp(44)
+                            pos_hint: {"center_y": .5}
+
+                    # class (only for CLASS TEACHER)
+                    MDBoxLayout:
+                        orientation: "horizontal"
+                        size_hint_y: None
+                        height: dp(48) if prof_staff_role.text == "CLASS TEACHER" else dp(0)
+                        opacity: 1 if prof_staff_role.text == "CLASS TEACHER" else 0
+                        disabled: prof_staff_role.text != "CLASS TEACHER"
+                        spacing: dp(10)
+                        MDLabel:
+                            text: "Class assigned"
+                            size_hint_x: 0.35
+                            font_style: "Body2"
+                            theme_text_color: "Secondary"
+                        Spinner:
+                            id: prof_class_assigned
+                            text: "Select Class"
+                            values: []
+                            size_hint: 0.65, None
+                            height: dp(44)
+                            pos_hint: {"center_y": .5}
+
+                    # subjects (only for SUBJECT TEACHER)
+                    MDBoxLayout:
+                        orientation: "vertical"
+                        size_hint_y: None
+                        height: dp(210) if prof_staff_role.text == "SUBJECT TEACHER" else dp(0)
+                        opacity: 1 if prof_staff_role.text == "SUBJECT TEACHER" else 0
+                        disabled: prof_staff_role.text != "SUBJECT TEACHER"
+                        spacing: dp(10)
+
+                        MDLabel:
+                            text: "Assign subjects to classes"
+                            font_style: "Body2"
+                            theme_text_color: "Secondary"
+                            size_hint_y: None
+                            height: dp(20)
+
+                        MDBoxLayout:
+                            orientation: "horizontal"
+                            spacing: dp(10)
+                            size_hint_y: None
+                            height: dp(44)
+                            Spinner:
+                                id: new_subject_class
+                                text: "Select Class"
+                            Spinner:
+                                id: new_subject_name
+                                text: "Select Subject"
+
+                        MDBoxLayout:
+                            orientation: "horizontal"
+                            spacing: dp(10)
+                            size_hint_y: None
+                            height: dp(40)
+                            MDFillRoundFlatIconButton:
+                                icon: "plus"
+                                text: "Add"
+                                md_bg_color: c_primary
+                                text_color: c_white
+                                icon_color: c_white
+                                size_hint_x: .5
+                                pos_hint: {"center_y": .5}
+                                on_release: root.add_subject_to_list()
+                            MDRoundFlatIconButton:
+                                icon: "delete-sweep-outline"
+                                text: "Clear"
+                                text_color: c_bad
+                                icon_color: c_bad
+                                line_color: c_bad
+                                size_hint_x: .5
+                                pos_hint: {"center_y": .5}
+                                on_release: root.clear_subjects()
+
+                        MDTextField:
+                            id: prof_assigned_subjects
+                            hint_text: "Assigned subjects and classes"
+                            icon_right: "book-open-variant"
+                            mode: "rectangle"
+                            multiline: True
+                            readonly: True
+                            size_hint_y: None
+                            height: self.minimum_height
+
+                    MDTextField:
+                        id: prof_phone
+                        hint_text: "Phone number"
+                        icon_right: "phone"
+                        mode: "rectangle"
+
+                    MDTextField:
+                        id: prof_email
+                        hint_text: "Email address"
+                        icon_right: "email"
+                        mode: "rectangle"
+
+                    MDTextField:
+                        id: prof_photo_url
+                        hint_text: "Photo link (https://...)"
+                        icon_right: "image-outline"
+                        mode: "rectangle"
+
+                    MDTextField:
+                        id: new_password
+                        hint_text: "Password"
+                        icon_right: "lock-outline"
+                        mode: "rectangle"
+
+                    MDFillRoundFlatIconButton:
+                        icon: "content-save-check-outline"
+                        text: "Save changes"
+                        md_bg_color: c_primary
+                        text_color: c_white
+                        icon_color: c_white
+                        size_hint_x: 1
+                        on_release: root.save_profile_changes()
+
+
+# ==============================================================================
+# ANNOUNCEMENTS  (admin)
+# ==============================================================================
+<AnnouncementsAdminScreen>:
+    name: "announcements_admin"
+    md_bg_color: c_bg
+
+    MDBoxLayout:
+        orientation: "vertical"
+
+        AppBar:
+            title: "Announcements"
+            show_back: True
+            back_target: "main_tabs"
+            MDIconButton:
+                icon: "plus"
+                theme_text_color: "Custom"
+                text_color: c_white
+                pos_hint: {"center_y": .5}
+                on_release: root.open_editor()
+
+        MDBoxLayout:
+            size_hint_y: None
+            height: dp(48)
+            padding: [dp(16), dp(8), dp(16), 0]
+            MDLabel:
+                text: "Tick who sees each announcement in their dashboard carousel."
+                font_style: "Caption"
+                theme_text_color: "Secondary"
+
+        FloatLayout:
+            RecycleView:
+                id: ann_rv
+                viewclass: "AnnouncementRow"
+                RecycleBoxLayout:
+                    default_size: None, dp(150)
+                    default_size_hint: 1, None
+                    size_hint_y: None
+                    height: self.minimum_height
+                    orientation: "vertical"
+                    spacing: dp(8)
+                    padding: [dp(12), dp(4), dp(12), dp(16)]
+            MDLabel:
+                id: ann_empty
+                text: "No announcements yet.\nTap + to add one."
+                halign: "center"
+                theme_text_color: "Secondary"
+                font_style: "Body2"
+                opacity: 0
+                pos_hint: {"center_x": .5, "center_y": .5}
+
+<AnnouncementRow>:
+    orientation: "vertical"
+    size_hint_y: None
+    height: dp(150)
+    padding: [dp(14), dp(10), dp(6), dp(4)]
+    spacing: dp(2)
+    radius: [dp(14)]
+    md_bg_color: c_surface
+    line_color: c_line
+    elevation: 0
+
+    MDLabel:
+        text: root.title if root.title else "Announcement"
+        font_style: "Subtitle1"
+        bold: True
+        size_hint_y: None
+        height: dp(26)
+        shorten: True
+        shorten_from: "right"
+
+    MDLabel:
+        text: root.body
+        font_style: "Body2"
+        theme_text_color: "Secondary"
+        size_hint_y: None
+        height: dp(44)
+        text_size: self.width, None
+        max_lines: 2
+
+    MDBoxLayout:
+        size_hint_y: None
+        height: dp(44)
+        spacing: dp(2)
+
+        MDCheckbox:
+            size_hint: None, None
+            size: dp(36), dp(36)
+            pos_hint: {"center_y": .5}
+            active: root.show_teachers
+            on_active: root.on_toggle("teachers", self.active)
+        MDLabel:
+            text: "Teachers"
+            font_style: "Caption"
+            size_hint_x: None
+            width: dp(56)
+        MDCheckbox:
+            size_hint: None, None
+            size: dp(36), dp(36)
+            pos_hint: {"center_y": .5}
+            active: root.show_students
+            on_active: root.on_toggle("students", self.active)
+        MDLabel:
+            text: "Students"
+            font_style: "Caption"
+            size_hint_x: None
+            width: dp(56)
+        Widget:
+        MDIconButton:
+            icon: "pencil-outline"
+            theme_text_color: "Custom"
+            text_color: c_primary
+            pos_hint: {"center_y": .5}
+            on_release: root.edit()
+        MDIconButton:
+            icon: "trash-can-outline"
+            theme_text_color: "Custom"
+            text_color: c_bad
+            pos_hint: {"center_y": .5}
+            on_release: root.confirm_delete()
+
+<AnnouncementEditContent@MDBoxLayout>:
+    orientation: "vertical"
+    spacing: dp(10)
+    size_hint_y: None
+    height: dp(300)
+
+    MDTextField:
+        id: title_input
+        hint_text: "Title (optional)"
+        mode: "rectangle"
+
+    MDTextField:
+        id: body_input
+        hint_text: "Announcement text"
+        mode: "rectangle"
+        multiline: True
+        size_hint_y: None
+        height: dp(120)
+        max_height: dp(120)
+
+    MDLabel:
+        text: "Show this announcement to:"
+        font_style: "Caption"
+        theme_text_color: "Secondary"
+        size_hint_y: None
+        height: dp(20)
+
+    MDBoxLayout:
+        size_hint_y: None
+        height: dp(44)
+        spacing: dp(4)
+        MDCheckbox:
+            id: teachers_check
+            size_hint: None, None
+            size: dp(40), dp(40)
+            pos_hint: {"center_y": .5}
+            active: True
+        MDLabel:
+            text: "Teachers"
+            font_style: "Body2"
+        MDCheckbox:
+            id: students_check
+            size_hint: None, None
+            size: dp(40), dp(40)
+            pos_hint: {"center_y": .5}
+            active: True
+        MDLabel:
+            text: "Students"
+            font_style: "Body2"
+
+
+# ==============================================================================
+# CHAT  (teacher <-> student)
+# ==============================================================================
+<ChatBubble>:
+    orientation: "horizontal"
+    size_hint_y: None
+    height: card.height
+
+    # the empty side pushes the bubble to the right (mine) or left (theirs)
+    Widget:
+        size_hint_x: 1 if root.mine else None
+        width: 0
+
+    MDCard:
+        id: card
+        orientation: "vertical"
+        size_hint: None, None
+        width: root.bubble_w
+        height: msg_text.height + msg_img.height + msg_voice.height + msg_time.height + dp(24)
+        padding: [dp(10), dp(7), dp(10), dp(4)]
+        spacing: dp(2)
+        radius: [dp(14), dp(14), dp(4), dp(14)] if root.mine else [dp(14), dp(14), dp(14), dp(4)]
+        md_bg_color: c_primary if root.mine else c_surface
+        line_color: c_primary if root.mine else c_line
+        elevation: 0
+
+        MDLabel:
+            id: msg_text
+            text: root.text
+            font_style: "Body2"
+            theme_text_color: "Custom"
+            text_color: c_white if root.mine else c_ink
+            size_hint_y: None
+            text_size: self.width, None
+            height: self.texture_size[1] if root.kind == 'text' else 0
+            opacity: 1 if root.kind == 'text' else 0
+
+        Image:
+            id: msg_img
+            source: root.media_path if root.kind == "image" else ""
+            size_hint_y: None
+            height: dp(170) if root.kind == "image" else 0
+            opacity: 1 if root.kind == "image" else 0
+            allow_stretch: True
+            keep_ratio: True
+
+        MDBoxLayout:
+            id: msg_voice
+            size_hint_y: None
+            height: dp(40) if root.kind == "voice" else 0
+            opacity: 1 if root.kind == "voice" else 0
+            spacing: dp(6)
+            MDIconButton:
+                icon: "stop-circle" if root.playing else "play-circle"
+                theme_text_color: "Custom"
+                text_color: c_white if root.mine else c_primary
+                pos_hint: {"center_y": .5}
+                on_release: root.toggle_play()
+            MDLabel:
+                text: root.duration_text
+                font_style: "Body2"
+                theme_text_color: "Custom"
+                text_color: c_white if root.mine else c_ink
+                valign: "center"
+
+        MDLabel:
+            id: msg_time
+            text: root.time_text
+            font_style: "Caption"
+            halign: "right"
+            theme_text_color: "Custom"
+            text_color: c_white_soft if root.mine else c_muted
+            size_hint_y: None
+            height: dp(14)
+
+    Widget:
+        size_hint_x: None if root.mine else 1
+        width: 0
+
+<ChatScreen>:
+    name: "chat_screen"
+    md_bg_color: c_bg
+
+    MDBoxLayout:
+        orientation: "vertical"
+
+        AppBar:
+            title: root.student_name
+            show_back: True
+            back_target: "students_list"
+            PhotoAvatar:
+                letter: root.student_name[:1].upper()
+                photo_url: root.student_photo
+                bg: c_glass
+                fg: c_white
+                size: dp(38), dp(38)
+
+        MDScrollView:
+            id: chat_scroll
+            MDBoxLayout:
+                id: chat_box
+                orientation: "vertical"
+                adaptive_height: True
+                padding: [dp(8), dp(10), dp(8), dp(10)]
+                spacing: dp(6)
+
+        MDLabel:
+            text: root.rec_text
+            font_style: "Caption"
+            halign: "center"
+            theme_text_color: "Custom"
+            text_color: c_bad
+            size_hint_y: None
+            height: dp(22) if root.recording else 0
+            opacity: 1 if root.recording else 0
+
+        MDBoxLayout:
+            size_hint_y: None
+            height: dp(64)
+            padding: [dp(10), dp(8), dp(6), dp(8)]
+            spacing: dp(6)
+            md_bg_color: c_surface
+            MDIconButton:
+                icon: "image-outline"
+                theme_text_color: "Custom"
+                text_color: c_primary
+                pos_hint: {"center_y": .5}
+                on_release: root.pick_photo()
+            MDTextField:
+                id: msg_input
+                hint_text: "Type a message"
+                mode: "round"
+                size_hint_y: None
+                height: dp(48)
+                pos_hint: {"center_y": .5}
+                on_text_validate: root.send_message()
+            MDIconButton:
+                icon: "stop" if root.recording else "microphone"
+                theme_text_color: "Custom"
+                text_color: c_white if root.recording else c_primary
+                md_bg_color: c_bad if root.recording else (0, 0, 0, 0)
+                pos_hint: {"center_y": .5}
+                on_release: root.toggle_recording()
+            MDIconButton:
+                icon: "send"
+                theme_text_color: "Custom"
+                text_color: c_white
+                md_bg_color: c_primary
+                pos_hint: {"center_y": .5}
+                on_release: root.send_message()
+
+
+# ==============================================================================
+# ROOT
+# ==============================================================================
+<TeacherRootWindowManager>:
+    id: main_manager
+    ProjectFMD_SplashScreen:
+        name: 'ProjectFMD_SplashScreen'
+
+    MDScreen:
+        name: "main_tabs"
+        md_bg_color: c_bg
+        on_pre_enter: app.teacher_main_tabs_enter(dashboard)
+
+        MDBottomNavigation:
+            id: bottom_nav
+            panel_color: c_surface
+            selected_color_background: c_primary_tint
+            text_color_active: c_primary
+            text_color_normal: c_muted
+
+            MDBottomNavigationItem:
+                name: 'dashboard'
+                text: 'Dashboard'
+                icon: 'home'
+                on_tab_press: dashboard.load_dashboard_data()
+                DashboardScreen:
+                    id: dashboard
+
+            MDBottomNavigationItem:
+                name: 'grading'
+                text: 'Grading'
+                icon: 'format-list-checks'
+                on_tab_press: grading_screen.load_classes()
+                GradingScreen:
+                    id: grading_screen
+
+            MDBottomNavigationItem:
+                name: 'profile'
+                text: 'Profile'
+                icon: 'account-cog'
+                on_tab_press: profile_screen.load_profile_data()
+                UserProfileScreen:
+                    id: profile_screen
+
+    SubjectsScreen:
+        name: "subject_list"
+    StudentsScreen:
+        name: "students_list"
+    ChatScreen:
+        name: "chat_screen"
+    AnnouncementsAdminScreen:
+        name: "announcements_admin"
+    AttendanceScreen:
+        name: "attendance_list"
+    StaffAttendanceScreen:
+        name: "staff_attendance"
+    SchoolFinanceDashboard:
+        name: "SchoolFinanceDashboard"
+    FinanceAuditScreen:
+
+#@@SECTION student
+#:import dp kivy.metrics.dp
+#:import sp kivy.metrics.sp
+#:import ScrollEffect kivy.effects.scroll.ScrollEffect
+#:import get_color_from_hex kivy.utils.get_color_from_hex
+#:import Factory kivy.factory.Factory
+#:import md_icons kivymd.icon_definitions.md_icons
+
+# ==============================================================================
+# GLOBAL DESIGN SYSTEM
+# ==============================================================================
+
+#:set bg 'images/OIP.jpg'
+#:set bg2 'images/PicsArt_04-06-07.52.15.jpg'
+#:set bg3 'images/note-thanun-CYlPykF-qAM-unsplash.jpg'
+
+#:set APP_PURPLE app.theme_cls.primary_color
+#:set APP_PURPLE_DARK app.theme_cls.primary_color
+#:set APP_PURPLE_LIGHT app.theme_cls.primary_color
+
+#:set APP_BROWN get_color_from_hex("#6D4C41")
+#:set APP_GOLD get_color_from_hex("#C58B2A")
+
+#:set PAGE_BG get_color_from_hex("#F6F4F8")
+#:set CARD_BG get_color_from_hex("#FFFFFF")
+#:set SOFT_GREY get_color_from_hex("#777777")
+#:set LIGHT_GREY get_color_from_hex("#E7E3EA")
+
+#:set SUCCESS get_color_from_hex("#43A047")
+#:set SUCCESS_LIGHT get_color_from_hex("#E8F5E9")
+#:set DANGER get_color_from_hex("#D32F2F")
+#:set DANGER_LIGHT get_color_from_hex("#FFEBEE")
+#:set BLUE get_color_from_hex("#1976D2")
+#:set BLUE_LIGHT get_color_from_hex("#E3F2FD")
+#:set ORANGE get_color_from_hex("#EF6C00")
+#:set ORANGE_LIGHT get_color_from_hex("#FFF3E0")
+
+# School Metadata
+#:set sch_nm 'GESEMVILLE INTERNATIONAL ACADEMY'
+#:set sch_email 'E-MAIL: www.gesemvilleacademy@gmail.com'
+#:set sch_address '#3 EKEREKANA TOWN'
+
+
+# ==============================================================================
+# COMMON CARD DESIGN
+# ==============================================================================
+
+<SoftCard@MDCard>:
+    elevation: 1
+    radius: [dp(18)]
+    md_bg_color: CARD_BG
+    padding: dp(14)
+
+
+<PrimaryHeader@MDBoxLayout>:
+    size_hint_y: None
+    height: dp(68)
+    padding: [dp(14), dp(8), dp(14), dp(8)]
+    spacing: dp(10)
+    md_bg_color: APP_PURPLE
+
+
+<SectionHeading@MDBoxLayout>:
+    size_hint_y: None
+    height: dp(38)
+    spacing: dp(8)
+
+    MDLabel:
+        text: root.title if hasattr(root, "title") else ""
+        font_style: "Subtitle1"
+        bold: True
+        theme_text_color: "Primary"
+
+    MDLabel:
+        text: root.subtitle if hasattr(root, "subtitle") else ""
+        halign: "right"
+        font_style: "Caption"
+        theme_text_color: "Secondary"
+
+
+# ==============================================================================
+# LOGIN
+# ==============================================================================
+
+<LoginScreen>:
+    name: "login"
+    md_bg_color: PAGE_BG
+
+    
+    MDBoxLayout:
+        orientation: "vertical"
+        canvas: 
+            Color:
+                rgba: 1,1,1,.7
+            StencilPush
+            RoundedRectangle:
+                pos: self.pos
+                size: self.size # Top-left and top-right corners rounded
+            StencilUse
+            BorderImage:
+                id: frame1_logo
+                pos: self.pos
+                size: self.size
+                source: bg2
+                
+            StencilUnUse
+            RoundedRectangle:
+                pos: self.pos
+                size: self.size
+            StencilPop 
+
+
+
+        Image:
+            source: bg3
+            allow_stretch: True
+            keep_ratio: False
+            size: self.parent.size
+            pos: self.parent.pos
+            opacity: .10
+
+        
+
+        MDCard:
+            size_hint: None, None
+            size: dp(360), dp(440)
+            pos_hint: {"center_x": .5, "center_y": .5}
+            elevation: 8
+            radius: [dp(24)]
+            padding: dp(26)
+            md_bg_color: CARD_BG
+            canvas: 
+                Color:
+                    rgba: 1,1,1,.2
+                StencilPush
+                RoundedRectangle:
+                    pos: self.pos
+                    size: self.size # Top-left and top-right corners rounded
+                StencilUse
+                BorderImage:
+                    id: frame1_logo
+                    pos: self.pos
+                    size: self.size
+                    source: bg2
+                    
+                StencilUnUse
+                RoundedRectangle:
+                    pos: self.pos
+                    size: self.size
+                StencilPop 
+
+            MDBoxLayout:
+                orientation: "vertical"
+                spacing: dp(18)
+
+                FitImage:
+                    source: bg
+                    size_hint: None, None
+                    size: dp(92), dp(92)
+                    pos_hint: {"center_x": .5}
+                    radius: [dp(46)]
+
+                MDLabel:
+                    text: "GESEMVILLE"
+                    halign: "center"
+                    bold: True
+                    font_style: "H5"
+                    theme_text_color: "Custom"
+                    text_color: APP_PURPLE
+
+                MDLabel:
+                    text: "STUDENT PORTAL"
+                    halign: "center"
+                    font_style: "Caption"
+                    theme_text_color: "Secondary"
+
+                Widget:
+                    size_hint_y: None
+                    height: dp(4)
+
+                MDTextField:
+                    id: student_id_input
+                    hint_text: "Student ID"
+                    helper_text: "Enter your student identification number"
+                    helper_text_mode: "on_focus"
+                    icon_left: "account-outline"
+                    mode: "fill"
+
+                MDTextField:
+                    id: password_input
+                    hint_text: "Password"
+                    icon_left: "lock-outline"
+                    password: True
+                    mode: "fill"
+
+                Widget:
+                    size_hint_y: None
+                    height: dp(4)
+
+                MDRaisedButton:
+                    text: "LOGIN"
+                    size_hint_x: 1
+                    height: dp(48)
+                    md_bg_color: APP_PURPLE
+                    on_release: root.authenticate_user()
+
+                MDLabel:
+                    text: "GESEMVILLE INTERNATIONAL ACADEMY"
+                    halign: "center"
+                    font_style: "Caption"
+                    theme_text_color: "Hint"
+
+
+        MDBoxLayout:
+            orientation: "vertical"
+            spacing: dp(18)
+# ==============================================================================
+# REPORT ROW
+# ==============================================================================
+
+<ReportRows>:
+    size_hint_y: None
+    height: dp(52)
+    padding: [dp(8), dp(4)]
+    spacing: dp(4)
+
+    MDLabel:
+        text: root.subject if hasattr(root, "subject") else "SUBJECT"
+        size_hint_x: .42
+        font_style: "Caption"
+        bold: True
+        theme_text_color: "Primary"
+        valign: "middle"
+        text_size: self.size
+
+    MDLabel:
+        text: root.ca if hasattr(root, "ca") else "0"
+        size_hint_x: .15
+        halign: "center"
+        font_style: "Caption"
+        theme_text_color: "Secondary"
+
+    MDLabel:
+        text: root.exam if hasattr(root, "exam") else "0"
+        size_hint_x: .15
+        halign: "center"
+        font_style: "Caption"
+        theme_text_color: "Secondary"
+
+    MDLabel:
+        text: root.total if hasattr(root, "total") else "0"
+        size_hint_x: .15
+        halign: "center"
+        font_style: "Caption"
+        bold: True
+        theme_text_color: "Primary"
+
+    MDLabel:
+        text: root.grade if hasattr(root, "grade") else "-"
+        size_hint_x: .13
+        halign: "center"
+        font_style: "Caption"
+        bold: True
+        theme_text_color: "Custom"
+        text_color: APP_PURPLE
+
+
+# ==============================================================================
+# DASHBOARD
+# ==============================================================================
+
+<StuDashboardScreen>:
+    name: "dashboard"
+    md_bg_color: PAGE_BG
+
+    ScrollView:
+        effect_cls: ScrollEffect
+        bar_width: 0
+
+        MDBoxLayout:
+            orientation: "vertical"
+            adaptive_height: True
+            spacing: dp(14)
+            padding: [dp(12), dp(12), dp(12), dp(24)]
+
+            # ----------------------------------------------------------
+            # SCHOOL HERO
+            # ----------------------------------------------------------
+
+            MDCard:
+                size_hint_y: None
+                height: dp(190)
+                radius: [dp(24)]
+                elevation: 1
+                md_bg_color: APP_PURPLE
+                padding: dp(18)
+
+                MDBoxLayout:
+                    orientation: "vertical"
+
+                    MDBoxLayout:
+                        size_hint_y: None
+                        height: dp(105)
+                        spacing: dp(14)
+
+                        FitImage:
+                            source: bg
+                            size_hint: None, None
+                            size: dp(78), dp(78)
+                            radius: [dp(39)]
+
+                        MDBoxLayout:
+                            orientation: "vertical"
+                            spacing: dp(2)
+
+                            MDLabel:
+                                text: "GESEMVILLE"
+                                font_style: "H5"
+                                font_size: "30dp"
+                                bold: True
+                                theme_text_color: "Custom"
+                                text_color: 1, 1, 1, 1
+
+                            MDLabel:
+                                text: "INTERNATIONAL ACADEMY"
+                                font_style: "Subtitle2"
+                                theme_text_color: "Custom"
+                                text_color: 1, 1, 1, .88
+
+                            MDLabel:
+                                text: "EXCELLENCE THROUGH RESPONSIBILITY"
+                                font_style: "Caption"
+                                theme_text_color: "Custom"
+                                text_color: 1, 1, 1, .72
+
+                    MDLabel:
+                        id: dash_session
+                        text: "SESSION: 2026/2027  •  TERM 1"
+                        font_style: "Caption"
+                        bold: True
+                        theme_text_color: "Custom"
+                        text_color: 1, 1, 1, .9
+
+            # ----------------------------------------------------------
+            # STUDENT WELCOME CARD
+            # ----------------------------------------------------------
+
+            MDCard:
+                size_hint_y: None
+                height: dp(92)
+                radius: [dp(20)]
+                elevation: 1
+                md_bg_color: CARD_BG
+                padding: dp(12)
+
+                MDBoxLayout:
+                    spacing: dp(12)
+
+                    FitImage:
+                        source: app.student_photo
+                        size_hint: None, None
+                        size: dp(62), dp(62)
+                        radius: [dp(31)]
+
+                    MDBoxLayout:
+                        orientation: "vertical"
+                        spacing: dp(2)
+
+                        MDLabel:
+                            id: dash_greeting
+                            text: "Good morning,"
+                            font_style: "Caption"
+                            theme_text_color: "Secondary"
+
+                        MDLabel:
+                            id: dash_student_name
+                            text: "Loading..."
+                            font_style: "H6"
+                            bold: True
+                            theme_text_color: "Primary"
+
+                        MDLabel:
+                            id: dash_student_class
+                            text: "Class"
+                            font_style: "Caption"
+                            theme_text_color: "Custom"
+                            text_color: APP_PURPLE
+
+                    MDBoxLayout:
+                        orientation: "vertical"
+                        size_hint_x: .22
+                        pos_hint: {"center_y": .5}
+
+                        MDIcon:
+                            icon: "school-outline"
+                            halign: "center"
+                            theme_text_color: "Custom"
+                            text_color: APP_PURPLE
+
+            # ----------------------------------------------------------
+            # OVERVIEW
+            # ----------------------------------------------------------
+
+            MDLabel:
+                text: "Overview"
+                font_style: "Subtitle1"
+                bold: True
+                size_hint_y: None
+                height: dp(30)
+
+            MDGridLayout:
+                cols: 2
+                spacing: dp(10)
+                adaptive_height: True
+
+                MDCard:
+                    size_hint_y: None
+                    height: dp(90)
+                    radius: [dp(16)]
+                    padding: dp(12)
+                    md_bg_color: APP_PURPLE_LIGHT
+
+                    MDBoxLayout:
+                        spacing: dp(8)
+
+                        MDBoxLayout:
+                            orientation: "vertical"
+
+                            MDLabel:
+                                text: "Subjects"
+                                font_style: "Caption"
+                                theme_text_color: "Secondary"
+
+                            MDLabel:
+                                id: dash_subjects_count
+                                text: "0"
+                                font_style: "H6"
+                                bold: True
+                                theme_text_color: "Primary"
+
+                        MDIcon:
+                            icon: "book-open-variant"
+                            size_hint_x: None
+                            width: dp(36)
+                            theme_text_color: "Custom"
+                            text_color: APP_PURPLE
+                            pos_hint: {"center_y": .5}
+
+                MDCard:
+                    size_hint_y: None
+                    height: dp(90)
+                    radius: [dp(16)]
+                    padding: dp(12)
+                    md_bg_color: BLUE_LIGHT
+
+                    MDBoxLayout:
+                        spacing: dp(8)
+
+                        MDBoxLayout:
+                            orientation: "vertical"
+
+                            MDLabel:
+                                text: "Average Score"
+                                font_style: "Caption"
+                                theme_text_color: "Secondary"
+
+                            MDLabel:
+                                id: dash_avg_score
+                                text: "0%"
+                                font_style: "H6"
+                                bold: True
+                                theme_text_color: "Custom"
+                                text_color: BLUE
+
+                        MDIcon:
+                            icon: "chart-line"
+                            size_hint_x: None
+                            width: dp(36)
+                            theme_text_color: "Custom"
+                            text_color: BLUE
+                            pos_hint: {"center_y": .5}
+
+                MDCard:
+                    size_hint_y: None
+                    height: dp(90)
+                    radius: [dp(16)]
+                    padding: dp(12)
+                    md_bg_color: SUCCESS_LIGHT
+
+                    MDBoxLayout:
+                        spacing: dp(8)
+
+                        MDBoxLayout:
+                            orientation: "vertical"
+
+                            MDLabel:
+                                text: "Attendance"
+                                font_style: "Caption"
+                                theme_text_color: "Secondary"
+
+                            MDLabel:
+                                id: dash_attendance
+                                text: "0%"
+                                font_style: "H6"
+                                bold: True
+                                theme_text_color: "Custom"
+                                text_color: SUCCESS
+
+                        MDIcon:
+                            icon: "calendar-check"
+                            size_hint_x: None
+                            width: dp(36)
+                            theme_text_color: "Custom"
+                            text_color: SUCCESS
+                            pos_hint: {"center_y": .5}
+
+                MDCard:
+                    size_hint_y: None
+                    height: dp(90)
+                    radius: [dp(16)]
+                    padding: dp(12)
+                    md_bg_color: ORANGE_LIGHT
+
+                    MDBoxLayout:
+                        spacing: dp(8)
+
+                        MDBoxLayout:
+                            orientation: "vertical"
+
+                            MDLabel:
+                                text: "Class Performance"
+                                font_style: "Caption"
+                                theme_text_color: "Secondary"
+
+                            MDLabel:
+                                id: dash_class_performance
+                                text: "0%"
+                                font_style: "H6"
+                                bold: True
+                                theme_text_color: "Custom"
+                                text_color: ORANGE
+
+                        MDIcon:
+                            icon: "school-outline"
+                            size_hint_x: None
+                            width: dp(36)
+                            theme_text_color: "Custom"
+                            text_color: ORANGE
+                            pos_hint: {"center_y": .5}
+
+            # ----------------------------------------------------------
+            # QUICK ACCESS
+            # ----------------------------------------------------------
+
+            MDLabel:
+                text: "Quick Access"
+                font_style: "Subtitle1"
+                bold: True
+                size_hint_y: None
+                height: dp(30)
+
+            MDGridLayout:
+                cols: 2
+                spacing: dp(10)
+                adaptive_height: True
+
+                MDCard:
+                    size_hint_y: None
+                    height: dp(78)
+                    padding: dp(12)
+                    radius: [dp(16)]
+                    ripple_behavior: True
+                    md_bg_color: CARD_BG
+                    on_release: app.root.current = "activity"
+
+                    MDBoxLayout:
+                        spacing: dp(10)
+
+                        MDIcon:
+                            icon: "book-open-page-variant"
+                            size_hint_x: None
+                            width: dp(34)
+                            theme_text_color: "Custom"
+                            text_color: APP_PURPLE
+
+                        MDLabel:
+                            text: "Class Activities"
+                            font_style: "Caption"
+                            bold: True
+
+                MDCard:
+                    size_hint_y: None
+                    height: dp(78)
+                    padding: dp(12)
+                    radius: [dp(16)]
+                    ripple_behavior: True
+                    md_bg_color: CARD_BG
+
+                    MDBoxLayout:
+                        spacing: dp(10)
+
+                        MDIcon:
+                            icon: "calendar-check"
+                            size_hint_x: None
+                            width: dp(34)
+                            theme_text_color: "Custom"
+                            text_color: SUCCESS
+
+                        MDLabel:
+                            text: "Attendance"
+                            font_style: "Caption"
+                            bold: True
+
+                MDCard:
+                    size_hint_y: None
+                    height: dp(78)
+                    padding: dp(12)
+                    radius: [dp(16)]
+                    ripple_behavior: True
+                    md_bg_color: CARD_BG
+                    on_release: app.root.current = "result"
+
+                    MDBoxLayout:
+                        spacing: dp(10)
+
+                        MDIcon:
+                            icon: "file-document-outline"
+                            size_hint_x: None
+                            width: dp(34)
+                            theme_text_color: "Custom"
+                            text_color: BLUE
+
+                        MDLabel:
+                            text: "Term Result"
+                            font_style: "Caption"
+                            bold: True
+
+                MDCard:
+                    size_hint_y: None
+                    height: dp(78)
+                    padding: dp(12)
+                    radius: [dp(16)]
+                    ripple_behavior: True
+                    md_bg_color: CARD_BG
+                    on_release: app.root.current = "profile"
+
+                    MDBoxLayout:
+                        spacing: dp(10)
+
+                        MDIcon:
+                            icon: "account-outline"
+                            size_hint_x: None
+                            width: dp(34)
+                            theme_text_color: "Custom"
+                            text_color: APP_PURPLE
+
+                        MDLabel:
+                            text: "Profile"
+                            font_style: "Caption"
+                            bold: True
+
+                MDCard:
+                    size_hint_y: None
+                    height: dp(78)
+                    padding: dp(12)
+                    radius: [dp(16)]
+                    ripple_behavior: True
+                    md_bg_color: CARD_BG
+                    on_release: app.root.current = "notification"
+
+                    MDBoxLayout:
+                        spacing: dp(10)
+
+                        MDIcon:
+                            icon: "bell-outline"
+                            size_hint_x: None
+                            width: dp(34)
+                            theme_text_color: "Custom"
+                            text_color: ORANGE
+
+                        MDLabel:
+                            text: "Notifications"
+                            font_style: "Caption"
+                            bold: True
+
+                MDCard:
+                    size_hint_y: None
+                    height: dp(78)
+                    padding: dp(12)
+                    radius: [dp(16)]
+                    ripple_behavior: True
+                    md_bg_color: CARD_BG
+                    on_release: app.root.ids.bottom_nav.switch_tab("fees")
+
+                    MDBoxLayout:
+                        spacing: dp(10)
+
+                        MDIcon:
+                            icon: "cash-multiple"
+                            size_hint_x: None
+                            width: dp(34)
+                            theme_text_color: "Custom"
+                            text_color: SUCCESS
+
+                        MDLabel:
+                            text: "Fee Payment"
+                            font_style: "Caption"
+                            bold: True
+
+            # ----------------------------------------------------------
+            # NOTICE BOARD
+            # ----------------------------------------------------------
+
+            MDLabel:
+                text: "Latest Notice"
+                font_style: "Subtitle1"
+                bold: True
+                size_hint_y: None
+                height: dp(30)
+
+            MDCard:
+                size_hint_y: None
+                height: dp(170)
+                radius: [dp(18)]
+                padding: dp(14)
+                elevation: 2
+                md_bg_color: get_color_from_hex("#F1E8F7")
+
+                MDBoxLayout:
+                    orientation: "vertical"
+                    spacing: dp(6)
+
+                    MDBoxLayout:
+                        size_hint_y: None
+                        height: dp(30)
+
+                        MDIcon:
+                            icon: "bullhorn-outline"
+                            size_hint_x: None
+                            width: dp(30)
+                            theme_text_color: "Custom"
+                            text_color: APP_PURPLE
+
+                        MDLabel:
+                            text: "School Announcement"
+                            bold: True
+                            font_style: "Subtitle2"
+
+                        MDLabel:
+                            text: "View All"
+                            halign: "right"
+                            font_style: "Caption"
+                            theme_text_color: "Custom"
+                            text_color: APP_PURPLE
+
+                    # Slides are filled in by StuDashboardScreen.load_announcements()
+                    # and advance by themselves every few seconds.
+                    Carousel:
+                        id: dash_ann_carousel
+                        direction: "right"
+                        loop: True
+                        anim_move_duration: .5
+
+                    MDBoxLayout:
+                        size_hint_y: None
+                        height: dp(18)
+
+                        MDLabel:
+                            text: sch_nm
+                            font_style: "Caption"
+                            theme_text_color: "Hint"
+
+                        MDLabel:
+                            id: dash_ann_index
+                            text: ""
+                            halign: "right"
+                            font_style: "Caption"
+                            size_hint_x: None
+                            width: dp(60)
+                            theme_text_color: "Custom"
+                            text_color: APP_PURPLE
+
+
+# ==============================================================================
+# PROFILE
+# ==============================================================================
+
+<ProfileScreen>:
+    name: "profile"
+    md_bg_color: PAGE_BG
+
+    MDBoxLayout:
+        orientation: "vertical"
+
+        PrimaryHeader:
+
+            MDIconButton:
+                icon: "arrow-left"
+                theme_text_color: "Custom"
+                text_color: 1, 1, 1, 1
+                on_release: app.root.current = "main_tabs"
+
+            MDLabel:
+                text: "Student Profile"
+                font_style: "H6"
+                bold: True
+                theme_text_color: "Custom"
+                text_color: 1, 1, 1, 1
+                halign: "center"
+
+            MDIconButton:
+                icon: "account-edit-outline"
+                theme_text_color: "Custom"
+                text_color: 1, 1, 1, 1
+
+        ScrollView:
+            bar_width: 0
+
+            MDBoxLayout:
+                orientation: "vertical"
+                adaptive_height: True
+                spacing: dp(14)
+                padding: dp(14)
+
+                MDCard:
+                    size_hint_y: None
+                    height: dp(105)
+                    radius: [dp(20)]
+                    elevation: 2
+                    padding: dp(14)
+                    md_bg_color: CARD_BG
+
+                    MDBoxLayout:
+                        spacing: dp(14)
+
+                        FitImage:
+                            source: app.student_photo
+                            size_hint: None, None
+                            size: dp(72), dp(72)
+                            radius: [dp(36)]
+
+                        MDBoxLayout:
+                            orientation: "vertical"
+                            spacing: dp(2)
+
+                            MDLabel:
+                                id: pf_header_name
+                                text: "Student Profile"
+                                font_style: "H6"
+                                bold: True
+
+                            MDLabel:
+                                id: pf_header_meta
+                                text: "Class • Session • Term"
+                                font_style: "Body2"
+                                theme_text_color: "Secondary"
+
+                            MDLabel:
+                                text: "GESEMVILLE INTERNATIONAL ACADEMY"
+                                font_style: "Caption"
+                                theme_text_color: "Custom"
+                                text_color: APP_PURPLE
+
+                MDLabel:
+                    text: "Personal Information"
+                    bold: True
+                    font_style: "Subtitle1"
+                    size_hint_y: None
+                    height: dp(30)
+
+                MDTextField:
+                    id: pf_name
+                    hint_text: "Student Name"
+                    mode: "fill"
+
+                MDTextField:
+                    id: pf_parent_name
+                    hint_text: "Parent / Guardian Name"
+                    mode: "fill"
+
+                Spinner:
+                    id: pf_gender
+                    text: "Select Gender"
+                    values: ["Male", "Female"]
+                    size_hint_y: None
+                    height: dp(48)
+                    background_color: APP_PURPLE
+                    color: 1, 1, 1, 1
+
+                MDTextField:
+                    id: pf_parent_phone
+                    hint_text: "Parent Phone"
+                    mode: "fill"
+
+                MDTextField:
+                    id: pf_birthday
+                    hint_text: "Class (set by the school)"
+                    readonly: True
+                    mode: "fill"
+
+                MDTextField:
+                    id: pf_password
+                    hint_text: "New Password (leave blank to keep)"
+                    mode: "fill"
+                    password: True
+
+                MDRaisedButton:
+                    text: "UPDATE INFORMATION"
+                    icon: "content-save-outline"
+                    size_hint_x: 1
+                    md_bg_color: APP_PURPLE
+                    on_release: app.update_profile()
+
+
+# ==============================================================================
+# SETTINGS
+# ==============================================================================
+
+<SettingsScreen>:
+    name: "settings"
+    md_bg_color: PAGE_BG
+
+    MDBoxLayout:
+        orientation: "vertical"
+
+        PrimaryHeader:
+
+            MDIconButton:
+                icon: "arrow-left"
+                theme_text_color: "Custom"
+                text_color: 1, 1, 1, 1
+                on_release: app.root.current = "main_tabs"
+
+            MDLabel:
+                text: "Settings"
+                font_style: "H6"
+                bold: True
+                halign: "center"
+                theme_text_color: "Custom"
+                text_color: 1, 1, 1, 1
+
+            Widget:
+
+        ScrollView:
+            bar_width: 0
+
+            MDList:
+                padding: dp(8)
+
+                OneLineIconListItem:
+                    text: "Update Profile"
+                    on_release: app.root.current = "profile"
+
+                    IconLeftWidget:
+                        icon: "account-edit-outline"
+                        theme_text_color: "Custom"
+                        text_color: APP_PURPLE
+
+                OneLineIconListItem:
+                    text: "Manage Debit Cards"
+
+                    IconLeftWidget:
+                        icon: "credit-card-outline"
+                        theme_text_color: "Custom"
+                        text_color: BLUE
+
+                OneLineIconListItem:
+                    text: "Log Out"
+                    theme_text_color: "Error"
+                    on_release: root.logout()
+
+                    IconLeftWidget:
+                        icon: "logout"
+                        theme_text_color: "Error"
+
+
+# ==============================================================================
+# CHAT BUBBLE
+# ==============================================================================
+<ChatImage@ButtonBehavior+FitImage>:
+    size_hint_y: None
+
+
+<StuChatBubble>:
+    size_hint_y: None
+    adaptive_height: True
+    padding: [dp(4), dp(3)]
+
+    Widget:
+        size_hint_x: None
+        width: dp(48) if root.is_sender else 0
+
+    MDCard:
+        size_hint_x: .82
+        size_hint_y: None
+        adaptive_height: True
+        padding: [dp(12), dp(8)]
+        elevation: 1
+        radius: [dp(16), dp(16), dp(4) if root.is_sender else dp(16), dp(16) if root.is_sender else dp(4)]
+        md_bg_color: APP_PURPLE_LIGHT if root.is_sender else CARD_BG
+
+        MDBoxLayout:
+            orientation: "vertical"
+            adaptive_height: True
+            spacing: dp(3)
+
+            # pictures and voice notes are added here by Python
+            MDBoxLayout:
+                id: media_box
+                orientation: "vertical"
+                adaptive_height: True
+                spacing: dp(4)
+
+            MDLabel:
+                text: root.msg_text
+                font_style: "Body2"
+                theme_text_color: "Primary"
+                text_size: self.width, None
+                size_hint_y: None
+                height: self.texture_size[1] if root.msg_text else 0
+                opacity: 1 if root.msg_text else 0
+
+            MDBoxLayout:
+                size_hint_y: None
+                height: dp(18)
+
+                MDLabel:
+                    text: root.time_text
+                    font_style: "Caption"
+                    theme_text_color: "Secondary"
+
+                MDLabel:
+                    text: root.seen if root.is_sender else ""
+                    font_style: "Caption"
+                    halign: "right"
+                    theme_text_color: "Custom"
+                    text_color: APP_PURPLE
+
+    Widget:
+        size_hint_x: None
+        width: 0 if root.is_sender else dp(48)
+
+
+# ==============================================================================
+# PAYMENT RESULT CARD (shown after Paystack confirms - or rejects - a payment)
+# ==============================================================================
+
+<PaymentResultCard>:
+    orientation: "vertical"
+    size_hint_y: None
+    height: dp(350)
+    padding: dp(20)
+    spacing: dp(8)
+    radius: [dp(24)]
+    elevation: 4
+    md_bg_color: CARD_BG
+
+    MDIcon:
+        icon: "check-circle" if root.ok else "alert-circle"
+        halign: "center"
+        font_size: dp(72)
+        size_hint_y: None
+        height: dp(84)
+        theme_text_color: "Custom"
+        text_color: SUCCESS if root.ok else DANGER
+
+    MDLabel:
+        text: root.title
+        halign: "center"
+        bold: True
+        font_style: "H6"
+        size_hint_y: None
+        height: dp(32)
+
+    MDLabel:
+        text: root.amount
+        halign: "center"
+        bold: True
+        font_style: "H5"
+        size_hint_y: None
+        height: dp(44) if root.amount else 0
+        theme_text_color: "Custom"
+        text_color: SUCCESS if root.ok else DANGER
+
+    MDLabel:
+        text: root.message
+        halign: "center"
+        font_style: "Body2"
+        theme_text_color: "Secondary"
+        text_size: self.width, None
+
+    MDLabel:
+        text: ("Reference: " + root.reference) if root.reference else ""
+        halign: "center"
+        font_style: "Caption"
+        theme_text_color: "Hint"
+        size_hint_y: None
+        height: dp(20)
+
+    MDRaisedButton:
+        text: "DONE"
+        pos_hint: {"center_x": .5}
+        md_bg_color: SUCCESS if root.ok else APP_PURPLE
+        on_release: root.close()
+
+
+# ==============================================================================
+# ACTIVITY CARD
+# ==============================================================================
+
+<ActivityCard>:
+    size_hint_y: None
+    height: dp(100)
+    padding: dp(12)
+    radius: [dp(18)]
+    elevation: 2
+    md_bg_color: CARD_BG
+
+    MDBoxLayout:
+        spacing: dp(12)
+
+        MDCard:
+            size_hint_x: None
+            width: dp(48)
+            radius: [dp(14)]
+            md_bg_color: APP_PURPLE_LIGHT
+            padding: dp(6)
+
+            MDIcon:
+                icon: "book-open-page-variant"
+                theme_text_color: "Custom"
+                text_color: APP_PURPLE
+                halign: "center"
+                pos_hint: {"center_y": .5}
+
+        MDBoxLayout:
+            orientation: "vertical"
+            spacing: dp(1)
+
+            MDLabel:
+                text: root.title
+                bold: True
+                font_style: "Subtitle2"
+                adaptive_height: True
+
+            MDLabel:
+                text: root.subject if root.subject else "SUBJECT"
+                font_style: "Caption"
+                theme_text_color: "Secondary"
+                adaptive_height: True
+
+            MDLabel:
+                text: root.due_date
+                font_style: "Caption"
+                theme_text_color: "Hint"
+                adaptive_height: True
+
+        MDBoxLayout:
+            orientation: "vertical"
+            size_hint_x: .20
+
+            MDLabel:
+                text: "MAX"
+                halign: "center"
+                font_style: "Caption"
+                theme_text_color: "Secondary"
+
+            MDLabel:
+                text: root.max_point
+                halign: "center"
+                bold: True
+                font_style: "Subtitle2"
+
+        MDBoxLayout:
+            orientation: "vertical"
+            size_hint_x: .20
+
+            MDLabel:
+                text: "SCORE"
+                halign: "center"
+                font_style: "Caption"
+                theme_text_color: "Secondary"
+
+            MDLabel:
+                text: root.score
+                halign: "center"
+                bold: True
+                font_style: "Subtitle2"
+                theme_text_color: "Custom"
+                text_color: APP_PURPLE
+
+
+# ==============================================================================
+# FEE DETAIL LINE
+# ==============================================================================
+
+<FeeLine@MDBoxLayout>:
+    label: ""
+    value: ""
+    size_hint_y: None
+    height: dp(30)
+
+    MDLabel:
+        text: root.label
+        font_style: "Caption"
+        theme_text_color: "Secondary"
+
+    MDLabel:
+        text: root.value
+        halign: "right"
+        bold: True
+        font_style: "Caption"
+
+
+# ==============================================================================
+# PAYMENT HISTORY ROW
+# ==============================================================================
+
+<PaymentRow>:
+    size_hint_y: None
+    height: dp(86)
+    padding: dp(12)
+    radius: [dp(14)]
+    elevation: 1
+    md_bg_color: CARD_BG
+
+    MDBoxLayout:
+        spacing: dp(8)
+
+        MDBoxLayout:
+            orientation: "vertical"
+
+            MDLabel:
+                text: root.student_name
+                bold: True
+                font_style: "Subtitle2"
+
+            MDLabel:
+                text: root.description
+                font_style: "Caption"
+                theme_text_color: "Secondary"
+
+            MDLabel:
+                text: root.when
+                font_style: "Caption"
+                theme_text_color: "Hint"
+
+        MDBoxLayout:
+            orientation: "vertical"
+            size_hint_x: .38
+
+            MDLabel:
+                text: root.amount
+                halign: "right"
+                bold: True
+                font_style: "Subtitle2"
+                theme_text_color: "Custom"
+                text_color: SUCCESS
+
+            MDLabel:
+                text: root.status
+                halign: "right"
+                font_style: "Caption"
+                theme_text_color: "Secondary"
+
+
+# ==============================================================================
+# NOTIFICATION CARD
+# ==============================================================================
+
+<NotificationCard>:
+    size_hint_y: None
+    height: dp(105)
+    padding: dp(12)
+    radius: [dp(18)]
+    elevation: 1
+    md_bg_color: APP_PURPLE_LIGHT if root.unread else CARD_BG
+
+    MDBoxLayout:
+        spacing: dp(12)
+
+        MDCard:
+            size_hint_x: None
+            width: dp(44)
+            radius: [dp(13)]
+            md_bg_color: CARD_BG
+
+            MDIcon:
+                icon: "bell-badge" if root.unread else "bell-outline"
+                theme_text_color: "Custom"
+                text_color: APP_PURPLE if root.unread else SOFT_GREY
+                pos_hint: {"center_x": .5, "center_y": .5}
+
+        MDBoxLayout:
+            orientation: "vertical"
+            spacing: dp(2)
+
+            MDLabel:
+                text: root.title
+                bold: True
+                font_style: "Subtitle2"
+                adaptive_height: True
+
+            MDLabel:
+                text: root.description
+                font_style: "Caption"
+                theme_text_color: "Secondary"
+                adaptive_height: True
+                text_size: self.width, None
+
+            MDLabel:
+                text: root.when
+                font_style: "Caption"
+                theme_text_color: "Hint"
+                adaptive_height: True
+
+        MDIconButton:
+            icon: "check-circle-outline"
+            theme_text_color: "Custom"
+            text_color: APP_PURPLE
+            on_release: app.mark_notification_read(root.notification_id)
+
+
+# ==============================================================================
+# ROOT WINDOW / BOTTOM NAVIGATION
+# ==============================================================================
+
+<StuRootWindowManager>:
+
+    LoginScreen:
+        name: "login"
+
+    MDScreen:
+        name: "main_tabs"
+        
+        MDBottomNavigation:
+            id: bottom_nav
+            panel_color: CARD_BG
+            selected_color_background: APP_PURPLE_LIGHT
+            text_color_active: APP_PURPLE
+            text_color_normal: SOFT_GREY
+
+            MDBottomNavigationItem:
+                name: "home"
+                text: "Home"
+                icon: "home-outline"
+
+                StuDashboardScreen:
+                    id: dashboard_screen
+
+            MDBottomNavigationItem:
+                name: "fees"
+                text: "Payments"
+                icon: "cash-multiple"
+
+                FeePaymentScreen:
+                    id: payment_screen
+
+            MDBottomNavigationItem:
+                name: "chats"
+                text: "Chats"
+                icon: "chat-outline"
+
+                ChatsScreen:
+                    id: chats_screen
+
+
+
+            MDBottomNavigationItem:
+                name: "settings"
+                text: "Settings"
+                icon: "cog-outline"
+
+                SettingsScreen:
+                    id: settings_screen
+
+    ProfileScreen:
+        name: "profile"
+
+    ReportCardScreen:
+        name: "result"
+
+    NotificationsScreen:
+        name: "notification"
+
+    ClassActivityScreen:
+        name: "activity"
+
+
+# ==============================================================================
+# FEE PAYMENT
+# ==============================================================================
+
+<FeePaymentScreen>:
+    name: "fees"
+    md_bg_color: PAGE_BG
+
+    MDBoxLayout:
+        orientation: "vertical"
+
+        PrimaryHeader:
+
+            MDIconButton:
+                icon: "arrow-left"
+                theme_text_color: "Custom"
+                text_color: 1, 1, 1, 1
+                on_release: app.root.current = "main_tabs"
+
+            MDLabel:
+                text: "Payments"
+                font_style: "H6"
+                bold: True
+                halign: "center"
+                theme_text_color: "Custom"
+                text_color: 1, 1, 1, 1
+
+            MDIconButton:
+                icon: "receipt-text-outline"
+                theme_text_color: "Custom"
+                text_color: 1, 1, 1, 1
+
+        ScrollView:
+            bar_width: 0
+
+            MDBoxLayout:
+                orientation: "vertical"
+                adaptive_height: True
+                spacing: dp(14)
+                padding: dp(14)
+
+                # Student
+                MDCard:
+                    size_hint_y: None
+                    height: dp(100)
+                    radius: [dp(20)]
+                    elevation: 2
+                    padding: dp(12)
+                    md_bg_color: CARD_BG
+
+                    MDBoxLayout:
+                        spacing: dp(12)
+
+                        FitImage:
+                            source: app.student_photo
+                            size_hint: None, None
+                            size: dp(64), dp(64)
+                            radius: [dp(32)]
+
+                        MDBoxLayout:
+                            orientation: "vertical"
+
+                            MDLabel:
+                                id: fee_student
+                                text: "Student Name"
+                                font_style: "H6"
+                                bold: True
+
+                            MDLabel:
+                                id: fee_context
+                                text: "Class • Session • Term"
+                                font_style: "Caption"
+                                theme_text_color: "Secondary"
+
+                # Summary
+                MDLabel:
+                    text: "Fee Overview"
+                    font_style: "Subtitle1"
+                    bold: True
+                    size_hint_y: None
+                    height: dp(28)
+
+                MDGridLayout:
+                    cols: 3
+                    spacing: dp(8)
+                    size_hint_y: None
+                    height: dp(92)
+
+                    MDCard:
+                        radius: [dp(16)]
+                        padding: dp(10)
+                        md_bg_color: BLUE_LIGHT
+
+                        MDBoxLayout:
+                            orientation: "vertical"
+
+                            MDLabel:
+                                text: "TOTAL DUE"
+                                font_style: "Caption"
+                                theme_text_color: "Secondary"
+
+                            MDLabel:
+                                id: fee_total
+                                text: "₦0"
+                                bold: True
+                                font_style: "Subtitle1"
+
+                    MDCard:
+                        radius: [dp(16)]
+                        padding: dp(10)
+                        md_bg_color: SUCCESS_LIGHT
+
+                        MDBoxLayout:
+                            orientation: "vertical"
+
+                            MDLabel:
+                                text: "PAID"
+                                font_style: "Caption"
+                                theme_text_color: "Secondary"
+
+                            MDLabel:
+                                id: fee_paid
+                                text: "₦0"
+                                bold: True
+                                font_style: "Subtitle1"
+                                theme_text_color: "Custom"
+                                text_color: SUCCESS
+
+                    MDCard:
+                        radius: [dp(16)]
+                        padding: dp(10)
+                        md_bg_color: DANGER_LIGHT
+
+                        MDBoxLayout:
+                            orientation: "vertical"
+
+                            MDLabel:
+                                text: "BALANCE"
+                                font_style: "Caption"
+                                theme_text_color: "Secondary"
+
+                            MDLabel:
+                                id: fee_balance
+                                text: "₦0"
+                                bold: True
+                                font_style: "Subtitle1"
+                                theme_text_color: "Custom"
+                                text_color: DANGER
+
+                MDLabel:
+                    id: fee_progress_label
+                    text: "Payment Progress: 0%"
+                    font_style: "Caption"
+                    bold: True
+                    size_hint_y: None
+                    height: dp(22)
+
+                MDProgressBar:
+                    id: fee_progress
+                    value: 0
+                    size_hint_y: None
+                    height: dp(7)
+
+                MDLabel:
+                    text: "Fee Details"
+                    font_style: "Subtitle1"
+                    bold: True
+                    size_hint_y: None
+                    height: dp(32)
+
+                MDCard:
+                    orientation: "vertical"
+                    size_hint_y: None
+                    height: dp(380)
+                    radius: [dp(16)]
+                    elevation: 1
+                    padding: dp(14)
+                    md_bg_color: CARD_BG
+
+                    FeeLine:
+                        id: fee_status
+                        label: "Status"
+                    FeeLine:
+                        id: fee_bbf
+                        label: "Balance brought forward"
+                    FeeLine:
+                        id: fee_bill
+                        label: "Term bill"
+                    FeeLine:
+                        id: fee_p1
+                        label: "1st payment"
+                    FeeLine:
+                        id: fee_p2
+                        label: "2nd payment"
+                    FeeLine:
+                        id: fee_p3
+                        label: "3rd payment"
+                    FeeLine:
+                        id: fee_total_paid
+                        label: "Total paid (all terms)"
+                    FeeLine:
+                        id: fee_books
+                        label: "Books covered"
+                    FeeLine:
+                        id: fee_tuition
+                        label: "Tuition covered"
+
+                MDLabel:
+                    text: "Record Payment"
+                    font_style: "Subtitle1"
+                    bold: True
+                    size_hint_y: None
+                    height: dp(32)
+
+                MDTextField:
+                    id: pay_amount
+                    hint_text: "Amount paid (₦)"
+                    input_filter: "float"
+                    mode: "fill"
+
+                Spinner:
+                    id: pay_desc
+                    text: "Select Payment Description"
+                    values:
+                        [
+                        "School Fee",
+                        "Uniform",
+                        "Books",
+                        "Cardigan",
+                        "Sports Wear",
+                        "Donation"
+                        ]
+                    size_hint_y: None
+                    height: dp(48)
+                    background_color: APP_PURPLE
+                    color: 1, 1, 1, 1
+
+                MDRaisedButton:
+                    text: "PAY WITH PAYSTACK"
+                    icon: "credit-card-outline"
+                    size_hint_x: 1
+                    height: dp(48)
+                    md_bg_color: APP_PURPLE
+                    disabled: app.paystack_busy
+                    on_release: app.pay_with_paystack()
+
+                MDLabel:
+                    text: "Pay by card, bank transfer or USSD. The payment goes to the school's bank account and is recorded automatically once confirmed."
+                    font_style: "Caption"
+                    theme_text_color: "Hint"
+                    size_hint_y: None
+                    adaptive_height: True
+
+                MDLabel:
+                    id: pay_status
+                    text: ""
+                    font_style: "Caption"
+                    bold: True
+                    theme_text_color: "Custom"
+                    text_color: ORANGE
+                    size_hint_y: None
+                    adaptive_height: True
+
+                MDFlatButton:
+                    text: "SAVE PAYMENT (I PAID ELSEWHERE)"
+                    size_hint_x: 1
+                    height: dp(48)
+                    on_release: app.record_payment()
+
+                MDLabel:
+                    text: "Payment History"
+                    bold: True
+                    font_style: "Subtitle1"
+                    size_hint_y: None
+                    height: dp(32)
+
+                MDBoxLayout:
+                    id: payment_history
+                    orientation: "vertical"
+                    adaptive_height: True
+                    spacing: dp(8)
+
+
+# ==============================================================================
+# CHATS
+# ==============================================================================
+
+<ChatsScreen>:
+    name: "chats"
+    md_bg_color: PAGE_BG
+
+    MDBoxLayout:
+        orientation: "vertical"
+        canvas: 
+            Color:
+                rgba: 1,1,1,.7
+            StencilPush
+            RoundedRectangle:
+                pos: self.pos
+                size: self.size # Top-left and top-right corners rounded
+            StencilUse
+            BorderImage:
+                id: frame1_logo
+                pos: self.pos
+                size: self.size
+                source: bg2
+                
+            StencilUnUse
+            RoundedRectangle:
+                pos: self.pos
+                size: self.size
+            StencilPop 
+
+        MDBoxLayout:
+            size_hint_y: None
+            height: dp(72)
+            padding: [dp(10), dp(7)]
+            spacing: dp(10)
+            md_bg_color: APP_PURPLE
+
+            FitImage:
+                id: chat_img
+                source: "images/placeholder.JPG"
+                size_hint: None, None
+                size: dp(52), dp(52)
+                radius: [dp(26)]
+
+            MDBoxLayout:
+                orientation: "vertical"
+
+                MDLabel:
+                    id: teacher_name
+                    text: "Teacher Name"
+                    bold: True
+                    font_style: "Subtitle1"
+                    theme_text_color: "Custom"
+                    text_color: 1, 1, 1, 1
+
+                MDLabel:
+                    text: "GESEMVILLE SCHOOL CHAT"
+                    font_style: "Caption"
+                    theme_text_color: "Custom"
+                    text_color: 1, 1, 1, .72
+
+            MDIconButton:
+                icon: "account-switch"
+                theme_text_color: "Custom"
+                text_color: 1, 1, 1, 1
+                on_release: app.choose_chat_contact()
+
+        ScrollView:
+            id: chat_scroll
+            bar_width: 0
+
+            MDBoxLayout:
+                id: chat_list
+                orientation: "vertical"
+                size_hint_y: None
+                height: self.minimum_height
+                padding: dp(12)
+                spacing: dp(6)
+
+                # Messages are populated by Python.
+                Widget:
+
+        MDCard:
+            size_hint_y: None
+            height: dp(74)
+            radius: [dp(18), dp(18), 0, 0]
+            elevation: 4
+            padding: dp(7)
+            md_bg_color: CARD_BG
+
+            MDBoxLayout:
+                spacing: dp(6)
+
+                MDIconButton:
+                    icon: "image-outline"
+                    theme_text_color: "Custom"
+                    text_color: APP_PURPLE
+                    disabled: app.is_recording
+                    on_release: app.pick_chat_image()
+
+                MDTextField:
+                    id: chat_input
+                    disabled: app.is_recording
+                    hint_text: app.recording_label if app.is_recording else "Type a message..."
+                    mode: "fill"
+                    multiline: True
+
+                MDIconButton:
+                    icon: "stop-circle" if app.is_recording else "microphone"
+                    theme_text_color: "Custom"
+                    text_color: DANGER if app.is_recording else APP_PURPLE
+                    on_release: app.toggle_voice_recording()
+
+                MDFloatingActionButton:
+                    icon: "send"
+                    md_bg_color: APP_PURPLE
+                    elevation: 0
+                    on_release: app.send_chat_message()
+
+
+# ==============================================================================
+# CLASS ACTIVITIES
+# ==============================================================================
+
+<ClassActivityScreen>:
+    name: "activity"
+    md_bg_color: PAGE_BG
+
+    MDBoxLayout:
+        orientation: "vertical"
+
+        PrimaryHeader:
+
+            MDIconButton:
+                icon: "arrow-left"
+                theme_text_color: "Custom"
+                text_color: 1, 1, 1, 1
+                on_release: app.root.current = "main_tabs"
+
+            MDLabel:
+                text: "Activities"
+                font_style: "H6"
+                bold: True
+                halign: "center"
+                theme_text_color: "Custom"
+                text_color: 1, 1, 1, 1
+
+            Widget:
+                size_hint_x: None
+                width: dp(48)
+
+        MDBoxLayout:
+            size_hint_y: None
+            height: dp(64)
+            padding: [dp(14), dp(8)]
+
+            Spinner:
+                id: activity_filter
+                text: "Filter by Activity"
+                values:
+                    [
+                    "All Activities",
+                    "Class Work",
+                    "Home Work",
+                    "Extra Curricula Activity"
+                    ]
+                background_color: CARD_BG
+                color: APP_PURPLE
+                on_text: app.filter_activities(self.text)
+
+        ScrollView:
+            bar_width: 0
+
+            MDBoxLayout:
+                id: activity_list
+                orientation: "vertical"
+                adaptive_height: True
+                padding: [dp(14), dp(4), dp(14), dp(14)]
+                spacing: dp(10)
+
+        MDCard:
+            size_hint_y: None
+            height: dp(80)
+            radius: [dp(18), dp(18), 0, 0]
+            elevation: 4
+            padding: dp(14)
+            md_bg_color: CARD_BG
+
+            MDBoxLayout:
+                spacing: dp(18)
+
+                MDBoxLayout:
+                    orientation: "vertical"
+
+                    MDLabel:
+                        text: "TOTAL RECORDS"
+                        font_style: "Caption"
+                        theme_text_color: "Secondary"
+
+                    MDLabel:
+                        id: activity_count
+                        text: "0"
+                        bold: True
+                        font_style: "H6"
+
+                MDSeparator:
+                    orientation: "vertical"
+
+                MDBoxLayout:
+                    orientation: "vertical"
+
+                    MDLabel:
+                        text: "MY AVERAGE"
+                        font_style: "Caption"
+                        theme_text_color: "Secondary"
+
+                    MDLabel:
+                        id: activity_average
+                        text: "—"
+                        bold: True
+                        font_style: "H6"
+                        theme_text_color: "Custom"
+                        text_color: APP_PURPLE
+
+
+# ==============================================================================
+# NOTIFICATIONS
+# ==============================================================================
+
+<NotificationsScreen>:
+    name: "notification"
+    md_bg_color: PAGE_BG
+
+    MDBoxLayout:
+        orientation: "vertical"
+
+        PrimaryHeader:
+
+            MDIconButton:
+                icon: "arrow-left"
+                theme_text_color: "Custom"
+                text_color: 1, 1, 1, 1
+                on_release: app.root.current = "main_tabs"
+
+            MDLabel:
+                text: "Notifications"
+                font_style: "H6"
+                bold: True
+                halign: "center"
+                theme_text_color: "Custom"
+                text_color: 1, 1, 1, 1
+
+            MDIconButton:
+                icon: "check-all"
+                theme_text_color: "Custom"
+                text_color: 1, 1, 1, 1
+                on_release: app.mark_all_notifications_read()
+
+        ScrollView:
+            bar_width: 0
+
+            MDBoxLayout:
+                id: notification_list
+                orientation: "vertical"
+                adaptive_height: True
+                padding: dp(14)
+                spacing: dp(10)
+
+
+# ==============================================================================
+# REPORT CARD
+# ==============================================================================
+
+<ReportCardScreen>:
+    name: "result"
+    md_bg_color: PAGE_BG
+
+    MDBoxLayout:
+        orientation: "vertical"
+
+        PrimaryHeader:
+
+            MDIconButton:
+                icon: "arrow-left"
+                theme_text_color: "Custom"
+                text_color: 1, 1, 1, 1
+                on_release: app.root.current = "main_tabs"
+
+            MDLabel:
+                text: "Academic Report"
+                font_style: "H6"
+                bold: True
+                halign: "center"
+                theme_text_color: "Custom"
+                text_color: 1, 1, 1, 1
+
+            MDIconButton:
+                icon: "download-outline"
+                theme_text_color: "Custom"
+                text_color: 1, 1, 1, 1
+                on_release: app.export_report()
+
+        ScrollView:
+            bar_width: 0
+
+            MDBoxLayout:
+                orientation: "vertical"
+                adaptive_height: True
+                spacing: dp(12)
+                padding: dp(12)
+
+                # Student Information
+                MDCard:
+                    size_hint_y: None
+                    height: dp(100)
+                    padding: dp(12)
+                    radius: [dp(20)]
+                    elevation: 2
+                    md_bg_color: CARD_BG
+
+                    MDBoxLayout:
+                        spacing: dp(12)
+
+                        FitImage:
+                            source: app.student_photo
+                            size_hint: None, None
+                            size: dp(68), dp(68)
+                            radius: [dp(34)]
+
+                        MDBoxLayout:
+                            orientation: "vertical"
+
+                            MDLabel:
+                                id: report_student
+                                text: "Student Name"
+                                bold: True
+                                font_style: "H6"
+
+                            MDLabel:
+                                id: report_meta
+                                text: "Class • Session • Term"
+                                font_style: "Body2"
+                                theme_text_color: "Secondary"
+
+                # Result Table
+                MDCard:
+                    orientation: "vertical"
+                    adaptive_height: True
+                    radius: [dp(20)]
+                    elevation: 2
+                    padding: dp(7)
+                    md_bg_color: CARD_BG
+
+                    MDCard:
+                        size_hint_y: None
+                        height: dp(48)
+                        padding: dp(6)
+                        radius: [dp(14)]
+                        md_bg_color: APP_PURPLE
+
+                        MDBoxLayout:
+                            spacing: dp(2)
+
+                            MDLabel:
+                                text: "SUBJECT"
+                                size_hint_x: .42
+                                font_style: "Caption"
+                                bold: True
+                                theme_text_color: "Custom"
+                                text_color: 1, 1, 1, 1
+
+                            MDLabel:
+                                text: "CA"
+                                size_hint_x: .15
+                                halign: "center"
+                                font_style: "Caption"
+                                bold: True
+                                theme_text_color: "Custom"
+                                text_color: 1, 1, 1, 1
+
+                            MDLabel:
+                                text: "EXAM"
+                                size_hint_x: .15
+                                halign: "center"
+                                font_style: "Caption"
+                                bold: True
+                                theme_text_color: "Custom"
+                                text_color: 1, 1, 1, 1
+
+                            MDLabel:
+                                text: "TOTAL"
+                                size_hint_x: .15
+                                halign: "center"
+                                font_style: "Caption"
+                                bold: True
+                                theme_text_color: "Custom"
+                                text_color: 1, 1, 1, 1
+
+                            MDLabel:
+                                text: "GRADE"
+                                size_hint_x: .13
+                                halign: "center"
+                                font_style: "Caption"
+                                bold: True
+                                theme_text_color: "Custom"
+                                text_color: 1, 1, 1, 1
+
+                    MDBoxLayout:
+                        id: report_rows
+                        orientation: "vertical"
+                        adaptive_height: True
+                        spacing: dp(2)
+
+                # Summary
+                MDCard:
+                    size_hint_y: None
+                    height: dp(95)
+                    padding: dp(14)
+                    radius: [dp(18)]
+                    elevation: 2
+                    md_bg_color: CARD_BG
+
+                    MDBoxLayout:
+                        spacing: dp(8)
+
+                        MDBoxLayout:
+                            orientation: "vertical"
+
+                            MDLabel:
+                                text: "AVERAGE"
+                                font_style: "Caption"
+                                theme_text_color: "Secondary"
+
+                            MDLabel:
+                                id: report_average
+                                text: "—"
+                                bold: True
+                                font_style: "H6"
+
+                        MDSeparator:
+                            orientation: "vertical"
+
+                        MDBoxLayout:
+                            orientation: "vertical"
+                            padding: [dp(10), 0]
+
+                            MDLabel:
+                                text: "TOTAL"
+                                font_style: "Caption"
+                                theme_text_color: "Secondary"
+
+                            MDLabel:
+                                id: report_total
+                                text: "—"
+                                bold: True
+                                font_style: "H6"
+
+                        MDSeparator:
+                            orientation: "vertical"
+
+                        MDBoxLayout:
+                            orientation: "vertical"
+                            padding: [dp(10), 0]
+
+                            MDLabel:
+                                text: "GRADE"
+                                font_style: "Caption"
+                                theme_text_color: "Secondary"
+
+                            MDLabel:
+                                id: report_grade
+                                text: "—"
+                                bold: True
+                                font_style: "H6"
+                                theme_text_color: "Custom"
+                                text_color: APP_PURPLE
+
+                # Teacher's Comment
+                MDCard:
+                    orientation: "vertical"
+                    size_hint_y: None
+                    height: dp(115)
+                    padding: dp(14)
+                    radius: [dp(18)]
+                    elevation: 1
+                    md_bg_color: get_color_from_hex("#EDE7F6")
+
+                    MDBoxLayout:
+                        size_hint_y: None
+                        height: dp(28)
+
+                        MDLabel:
+                            text: "Teacher's Remarks"
+                            bold: True
+                            font_style: "Subtitle2"
+
+                        MDIcon:
+                            icon: "comment-text-outline"
+                            size_hint_x: None
+                            width: dp(30)
+                            theme_text_color: "Custom"
+                            text_color: APP_PURPLE
+
+                    MDLabel:
+                        id: report_comment
+                        text: "No comment recorded yet."
+                        font_style: "Body2"
+                        theme_text_color: "Secondary"
+                        text_size: self.width, None
+
+                # Grading Scale
+                MDCard:
+                    orientation: "vertical"
+                    size_hint_y: None
+                    height: dp(125)
+                    padding: dp(14)
+                    radius: [dp(18)]
+                    elevation: 1
+                    md_bg_color: CARD_BG
+
+                    MDLabel:
+                        text: "Grading Scale"
+                        bold: True
+                        font_style: "Subtitle2"
+                        size_hint_y: None
+                        height: dp(28)
+
+                    MDGridLayout:
+                        cols: 3
+                        spacing: dp(8)
+
+                        MDLabel:
+                            text: "A  70-100"
+                            font_style: "Caption"
+                            theme_text_color: "Secondary"
+
+                        MDLabel:
+                            text: "B  60-69"
+                            font_style: "Caption"
+                            theme_text_color: "Secondary"
+
+                        MDLabel:
+                            text: "C  50-59"
+                            font_style: "Caption"
+                            theme_text_color: "Secondary"
+
+                        MDLabel:
+                            text: "D  45-49"
+                            font_style: "Caption"
+                            theme_text_color: "Secondary"
+
+                        MDLabel:
+                            text: "E  40-44"
+                            font_style: "Caption"
+                            theme_text_color: "Secondary"
+
+                        MDLabel:
+                            text: "F  0-39"
+                            font_style: "Caption"
+                            theme_text_color: "Secondary"
+
+                MDRaisedButton:
+                    text: "EXPORT REPORT (CSV)"
+                    icon: "file-pdf-box"
+                    size_hint_x: 1
+                    height: dp(48)
+                    md_bg_color: APP_PURPLE
+                    on_release: app.export_report()

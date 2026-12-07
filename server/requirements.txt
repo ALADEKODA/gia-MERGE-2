@@ -1,0 +1,4 @@
+# The cloud server (server.py). See docs/SERVER_SETUP.md
+flask
+requests
+gunicorn

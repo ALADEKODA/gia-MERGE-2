@@ -1,0 +1,7 @@
+# Run the app on a PC (preview). The Android build uses buildozer.spec instead.
+kivy==2.2.1
+kivymd==1.1.1
+pillow
+plyer
+requests
+flask
